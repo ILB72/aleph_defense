@@ -23,6 +23,8 @@ test('authenticated CRUD uses verified owner, returns 404 after deletion and rej
     globalThis.fetch = async (input, options = {}) => {
       const url = new URL(input);
       if (url.pathname.endsWith('/.well-known/jwks.json')) return Response.json({ keys: [jwk] });
+      assert.equal(`${url.origin}${url.pathname}`, config.originalApiUrl);
+      assert.equal(new URL(config.originalApiUrl).search, '');
       const method = options.method ?? 'GET';
       const id = url.searchParams.get('id')?.replace(/^eq\./u, '');
       const owner = url.searchParams.get('owner_id')?.replace(/^eq\./u, '');
