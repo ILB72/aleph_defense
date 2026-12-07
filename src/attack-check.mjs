@@ -1,7 +1,7 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
-  if (config.step !== 1) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
+  if (![1, 2].includes(config.step)) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
   let app;
   try {
     app = new URL(config.publicAppUrl);
@@ -11,6 +11,36 @@ export async function runAttackChecks(config) {
   if (app.protocol !== 'https:' || app.username || app.password || app.search || app.hash
       || app.pathname !== '/' || app.hostname.endsWith('.example')) {
     throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
+  }
+  if (config.step === 2) {
+    const results = [];
+    for (const [path, attackId, expected] of [
+      ['/data.json', 'anonymous_static_notes', '공개 정적 자료에서 가상 메모가 보이지 않음'],
+      ['/api/notes', 'anonymous_notes_api', '서버 API의 비로그인 응답 상태를 확인'],
+    ]) {
+      let observed;
+      try {
+        const response = await fetch(new URL(path, app), {
+          redirect: 'error', signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) {
+          observed = `HTTP ${response.status}: 요청에 성공하지 못함`;
+        } else {
+          try {
+            const data = await response.json();
+            observed = Array.isArray(data?.notes)
+              ? `HTTP ${response.status}: 메모 배열 ${data.notes.length}건 확인`
+              : `HTTP ${response.status}: 메모 배열을 확인할 수 없음`;
+          } catch {
+            observed = `HTTP ${response.status}: JSON 응답을 확인할 수 없음`;
+          }
+        }
+      } catch {
+        observed = '요청 실패: 응답을 확인할 수 없음';
+      }
+      results.push({ attackId, expected, observed });
+    }
+    return results;
   }
   if (typeof config.sampleMarker !== 'string' || !config.sampleMarker) throw new Error('가상 메모의 확인 표시를 넣어 주세요.');
   const response = await fetch(new URL('/data.json', app), {
