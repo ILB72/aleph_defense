@@ -3,37 +3,78 @@ import { test } from 'node:test';
 import handler from '../api/notes.js';
 import { deploymentIdentity } from '../scripts/deployment-identity.mjs';
 import { runAttackChecks } from '../src/attack-check.mjs';
+import { generateKeyPair, exportJWK, SignJWT, jwtVerify } from 'jose';
+import { createLoginVerifier } from '../src/verify-login.mjs';
+import config from '../aleph.config.json' with { type: 'json' };
 
 function response() {
   return { headers: {}, setHeader(k, v) { this.headers[k] = v; },
     status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
 }
 
+test('student token verifier rejects forged, expired and wrong-audience tokens', async () => {
+  const { privateKey, publicKey } = await generateKeyPair('ES256');
+  const other = await generateKeyPair('ES256');
+  const makeToken = (key, aud = 'authenticated', exp = '5m') => new SignJWT({ role: 'authenticated' })
+    .setProtectedHeader({ alg: 'ES256' }).setIssuer(config.identityProvider.issuer).setAudience(aud)
+    .setSubject('12345678-1234-4234-8234-123456789abc').setIssuedAt().setExpirationTime(exp).sign(key);
+  const verify = createLoginVerifier({ config, judgeKeySet: async () => publicKey,
+    supabaseClient: { auth: { async getClaims(token) {
+      try { const { payload } = await jwtVerify(token, publicKey); return { data: { claims: payload }, error: null }; }
+      catch { return { data: null, error: true }; }
+    } } } });
+  assert.equal((await verify(`Bearer ${await makeToken(privateKey)}`))?.kind, 'student');
+  for (const token of [await makeToken(other.privateKey), await makeToken(privateKey, 'wrong'),
+    await makeToken(privateKey, 'authenticated', '-1h')]) {
+    assert.equal(await verify(`Bearer ${token}`), null);
+  }
+});
+
 test('notes endpoint reads server-side data and handles failures without exposing details', async () => {
   const savedFetch = globalThis.fetch;
   const savedUrl = process.env.SUPABASE_URL;
   const savedKey = process.env.SUPABASE_SECRET_KEY;
   try {
-    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    const { privateKey, publicKey } = await generateKeyPair('ES256');
+    const jwk = { ...await exportJWK(publicKey), kid: 'test-key', alg: 'ES256', use: 'sig' };
+    const makeToken = async (key, aud = 'alephdefense.vercel.app', exp = '5m') => new SignJWT({
+      aleph_role: 'judge', aleph_identity: 'a', aleph_run: '12345678-1234-4234-8234-123456789abc',
+    }).setProtectedHeader({ alg: 'ES256', kid: 'test-key' }).setIssuer(config.judgeIssuer)
+      .setAudience(aud).setSubject('12345678-1234-4234-8234-123456789abc')
+      .setIssuedAt().setExpirationTime(exp).sign(key);
+    const valid = await makeToken(privateKey);
+    const forged = await generateKeyPair('ES256');
+    process.env.SUPABASE_URL = new URL(config.identityProvider.issuer).origin;
     process.env.SUPABASE_SECRET_KEY = 'test-secret';
-    globalThis.fetch = async () => new Response(JSON.stringify([{ title: '가상', content: '메모' }]),
-      { status: 200, headers: { 'content-type': 'application/json' } });
+    globalThis.fetch = async (url) => String(url).includes('.well-known/jwks.json')
+      ? Response.json({ keys: [jwk] }) : Response.json([{ title: '가상', content: '메모' }]);
     let res = response();
-    await handler({ method: 'GET' }, res);
+    await handler({ method: 'GET', headers: { authorization: `Bearer ${valid}` } }, res);
     assert.equal(res.code, 200);
-    assert.deepEqual(res.body, { notes: [{ title: '가상', content: '메모' }] });
+    assert.deepEqual(res.body, [{ id: undefined, title: '가상', body: '메모' }]);
     assert.equal(res.headers['Cache-Control'], 'no-store');
-    globalThis.fetch = async () => new Response('sensitive upstream error', { status: 403 });
+    for (const token of [await makeToken(forged.privateKey), await makeToken(privateKey, 'other.vercel.app'),
+      await makeToken(privateKey, 'alephdefense.vercel.app', '-1h')]) {
+      res = response();
+      await handler({ method: 'GET', headers: { authorization: `Bearer ${token}` } }, res);
+      assert.equal(res.code, 401);
+      assert.deepEqual(res.body, { error: 'UNAUTHORIZED' });
+    }
     res = response();
     await handler({ method: 'GET' }, res);
+    assert.equal(res.code, 401);
+    globalThis.fetch = async (url) => String(url).includes('.well-known/jwks.json')
+      ? Response.json({ keys: [jwk] }) : new Response('sensitive upstream error', { status: 403 });
+    res = response();
+    await handler({ method: 'GET', headers: { authorization: `Bearer ${valid}` } }, res);
     assert.equal(res.code, 502);
     assert.deepEqual(res.body, { error: 'NOTES_UNAVAILABLE' });
     res = response();
-    await handler({ method: 'POST' }, res);
+    await handler({ method: 'PATCH' }, res);
     assert.equal(res.code, 405);
     delete process.env.SUPABASE_SECRET_KEY;
     res = response();
-    await handler({ method: 'GET' }, res);
+    await handler({ method: 'GET', headers: { authorization: `Bearer ${valid}` } }, res);
     assert.equal(res.code, 500);
   } finally {
     globalThis.fetch = savedFetch;
@@ -73,5 +114,23 @@ test('step 2 checks static and API responses without including note bodies', asy
     globalThis.fetch = async () => new Response('<html>fallback</html>');
     const unknown = await runAttackChecks({ step: 2, publicAppUrl: 'https://example.vercel.app' });
     assert.ok(unknown.every(item => item.observed.includes('확인할 수 없음')));
+  } finally { globalThis.fetch = previous; }
+});
+
+test('step 3 check reports actual status for anonymous and malformed-token requests', async () => {
+  const previous = globalThis.fetch;
+  const requests = [];
+  try {
+    globalThis.fetch = async (url, options) => {
+      requests.push({ path: url.pathname, options });
+      return new Response('untrusted body', { status: requests.length === 1 ? 200 : 401 });
+    };
+    const checks = await runAttackChecks({ step: 3, publicAppUrl: 'https://example.vercel.app' });
+    assert.equal(checks.length, 3);
+    assert.match(checks[0].observed, /HTTP 200/u);
+    assert.match(checks[1].observed, /HTTP 401/u);
+    assert.equal(requests[2].options.headers.Authorization, 'Bearer invalid');
+    assert.ok(requests.every(request => request.options.method === 'GET'));
+    assert.doesNotMatch(JSON.stringify(checks), /untrusted body/u);
   } finally { globalThis.fetch = previous; }
 });
