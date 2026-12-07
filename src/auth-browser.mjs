@@ -1,7 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient('https://tqjhovemydjqdgnrtolo.supabase.co',
-  'sb_publishable_cqqIHoZ_jPqJZC6DCDBw7w_yt2dmwR');
 const form = document.querySelector('#login-form');
 const email = document.querySelector('#login-email');
 const password = document.querySelector('#login-password');
@@ -16,25 +12,24 @@ const noteBody = document.querySelector('#note-body');
 const noteStatus = document.querySelector('#note-status');
 const noteCancel = document.querySelector('#note-cancel');
 let revision = 0;
-let accessToken = null;
+let signedIn = false;
 let editingId = null;
 
 function resetEditor() { editingId = null; noteTitle.value = ''; noteBody.value = ''; }
 
 async function changeNote(method, id, body) {
-  const token = accessToken;
   const current = revision;
-  if (!token) return;
+  if (!signedIn) return;
   try {
     const response = await fetch(id ? `/api/notes/${encodeURIComponent(id)}` : '/api/notes', {
-      method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      method, headers: { 'X-Byteback-Request': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store',
     });
     if (!response.ok) throw new Error('unavailable');
     if (revision !== current) return;
     resetEditor();
     noteStatus.textContent = method === 'DELETE' ? '메모를 삭제했습니다.' : '메모를 저장했습니다.';
-    await loadNotes(token, current);
+    await loadNotes(current);
   } catch {
     if (revision === current) noteStatus.textContent = '메모를 저장하거나 삭제하지 못했습니다.';
   }
@@ -52,10 +47,10 @@ function message(text) {
   list.replaceChildren(item);
 }
 
-async function loadNotes(token, current) {
+async function loadNotes(current) {
   try {
     const response = await fetch('/api/notes', {
-      headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error('unavailable');
     const data = await response.json();
@@ -81,41 +76,43 @@ async function loadNotes(token, current) {
   }
 }
 
-function failure(error) {
-  const messages = {
-    invalid_credentials: '이메일 또는 비밀번호가 올바르지 않습니다.',
-    email_not_confirmed: '이메일 인증이 완료되지 않았습니다.',
-    over_request_rate_limit: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
-    over_email_send_rate_limit: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
-  };
-  return messages[error?.code] ?? '로그인 요청을 처리하지 못했습니다. 연결 상태와 계정 설정을 확인하세요.';
-}
-
-supabase.auth.onAuthStateChange((_event, session) => {
-  const signedIn = Boolean(session);
+function updateSession(active) {
+  signedIn = active;
   const current = ++revision;
-  accessToken = session?.access_token ?? null;
-  editor.hidden = !accessToken;
+  editor.hidden = !signedIn;
   form.hidden = signedIn;
   logout.hidden = !signedIn;
   status.textContent = signedIn ? '로그인했습니다.' : '로그인하지 않았습니다.';
-  if (session?.access_token) {
+  if (signedIn) {
     message('가상 자료를 불러오는 중입니다.');
-    void loadNotes(session.access_token, current);
+    void loadNotes(current);
   } else {
     resetEditor(); noteStatus.textContent = '';
     message('로그인하면 가상 자료를 볼 수 있습니다.');
   }
-});
+}
+
+async function checkSession() {
+  try { const response = await fetch('/api/session', { cache: 'no-store' }); updateSession(response.ok); }
+  catch { updateSession(false); status.textContent = '로그인 상태를 확인하지 못했습니다.'; }
+}
+void checkSession();
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   submit.disabled = true;
   status.textContent = '로그인 중입니다.';
   try {
-    const { error } = await supabase.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
+    const response = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Byteback-Request': '1' },
+      body: JSON.stringify({ email: email.value.trim(), password: password.value }), cache: 'no-store' });
     password.value = '';
-    if (error) status.textContent = failure(error);
+    if (response.ok) updateSession(true);
+    else {
+      const result = await response.json().catch(() => ({}));
+      status.textContent = result.error === 'EMAIL_NOT_CONFIRMED' ? '이메일 인증이 완료되지 않았습니다.'
+        : result.error === 'RATE_LIMITED' ? '요청이 너무 많습니다. 잠시 후 다시 시도하세요.'
+        : response.status === 401 ? '이메일 또는 비밀번호를 확인하세요.' : '로그인 요청을 처리하지 못했습니다.';
+    }
   } catch {
     password.value = '';
     status.textContent = '로그인 요청에 실패했습니다. 네트워크 연결을 확인하세요.';
@@ -125,8 +122,9 @@ form.addEventListener('submit', async (event) => {
 logout.addEventListener('click', async () => {
   logout.disabled = true;
   try {
-    const { error } = await supabase.auth.signOut({ scope: 'local' });
-    if (error) status.textContent = '이 기기에서는 로그아웃했지만 서버 세션 해제 요청에 실패했습니다.';
+    const response = await fetch('/api/session', { method: 'DELETE', headers: { 'X-Byteback-Request': '1' }, cache: 'no-store' });
+    if (response.ok) updateSession(false);
+    else status.textContent = '로그아웃 요청에 실패했습니다. 다시 시도하세요.';
   } catch {
     status.textContent = '로그아웃 요청에 실패했습니다. 연결 상태를 확인하세요.';
   } finally { logout.disabled = false; }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../src/verify-login.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
+import { cookieId, sameOrigin, sessionAuthorization } from '../src/sessions.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const note = row => ({ id: row.id, title: row.title, body: row.content });
@@ -13,14 +14,17 @@ export default async function handler(request, response) {
     response.setHeader('Allow', 'GET, POST, PUT, DELETE');
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   }
-  const authorization = request.headers?.authorization;
-  if (!authorization) return response.status(401).json({ error: 'UNAUTHORIZED' });
+  let authorization = request.headers?.authorization;
+  if (!authorization && !cookieId(request)) return response.status(401).json({ error: 'UNAUTHORIZED' });
+  if (!authorization && method !== 'GET' && !sameOrigin(request)) return response.status(403).json({ error: 'FORBIDDEN' });
   try {
     const url = process.env.SUPABASE_URL;
     const secret = process.env.SUPABASE_SECRET_KEY;
     if (!url || !secret || url !== new URL(config.identityProvider.issuer).origin) {
       return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
     }
+    const db = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+    if (!authorization) authorization = await sessionAuthorization(db, request);
     const identity = await createLoginVerifier({ config, supabaseSecretKey: secret })(authorization);
     if (!identity?.userId) return response.status(401).json({ error: 'UNAUTHORIZED' });
     const id = request.query?.noteId;
@@ -38,7 +42,6 @@ export default async function handler(request, response) {
     if (method === 'PUT' && Object.hasOwn(body, 'owner_id') && body.owner_id !== identity.userId) {
       return response.status(403).json({ error: 'FORBIDDEN' });
     }
-    const db = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
     let result;
     if (method === 'POST') {
       const newId = body.id ?? randomUUID();

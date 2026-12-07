@@ -13,7 +13,7 @@ test('고정된 패키징 기준표와 2단계 함수가 실제 API와 일치한
   assert.equal(baseline.starter, 'ChoiTimo/aleph-defense-starter');
   assert.deepEqual(baseline.functions, []);
   assert.deepEqual(baseline.allowedNew, ['api/ai.js', 'api/threat-intel.js']);
-  const stageFunctions = ['api/notes.js'];
+  const stageFunctions = ['api/notes.js', 'api/session.js'];
   assert.deepEqual(actual, [...baseline.functions, ...baseline.allowedNew, ...stageFunctions].sort());
 });
 
