@@ -35,6 +35,9 @@ export default async function handler(request, response) {
         || (method === 'POST' && body.id !== undefined && (typeof body.id !== 'string' || !uuid.test(body.id))))) {
       return response.status(400).json({ error: 'INVALID_REQUEST' });
     }
+    if (method === 'PUT' && Object.hasOwn(body, 'owner_id') && body.owner_id !== identity.userId) {
+      return response.status(403).json({ error: 'FORBIDDEN' });
+    }
     const db = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
     let result;
     if (method === 'POST') {
@@ -48,9 +51,9 @@ export default async function handler(request, response) {
       if (result.error || !Array.isArray(result.data)) return response.status(502).json({ error: 'NOTES_UNAVAILABLE' });
       return response.status(200).json(result.data.map(note));
     }
-    if (method === 'GET') result = await db.from('notes').select('id,title,content').eq('id', id).maybeSingle();
-    if (method === 'PUT') result = await db.from('notes').update({ title: body.title, content: body.body }).eq('id', id).select('id,title,content').maybeSingle();
-    if (method === 'DELETE') result = await db.from('notes').delete().eq('id', id).select('id').maybeSingle();
+    if (method === 'GET') result = await db.from('notes').select('id,title,content').eq('id', id).eq('owner_id', identity.userId).maybeSingle();
+    if (method === 'PUT') result = await db.from('notes').update({ title: body.title, content: body.body }).eq('id', id).eq('owner_id', identity.userId).select('id,title,content').maybeSingle();
+    if (method === 'DELETE') result = await db.from('notes').delete().eq('id', id).eq('owner_id', identity.userId).select('id').maybeSingle();
     if (result.error) return response.status(502).json({ error: 'NOTES_UNAVAILABLE' });
     if (!result.data) return response.status(404).json({ error: 'NOT_FOUND' });
     return response.status(200).json(method === 'DELETE' ? { id: result.data.id } : note(result.data));

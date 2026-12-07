@@ -132,5 +132,10 @@ test('step 3 check reports actual status for anonymous and malformed-token reque
     assert.equal(requests[2].options.headers.Authorization, 'Bearer invalid');
     assert.ok(requests.every(request => request.options.method === 'GET'));
     assert.doesNotMatch(JSON.stringify(checks), /untrusted body/u);
+    requests.length = 0;
+    const step4 = await runAttackChecks({ step: 4, publicAppUrl: 'https://example.vercel.app' });
+    assert.equal(step4.length, 3);
+    assert.match(step4[0].observed, /HTTP 200/u);
+    assert.ok(requests.every(request => request.options.method === 'GET'));
   } finally { globalThis.fetch = previous; }
 });
