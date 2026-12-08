@@ -54,6 +54,50 @@ test('distinct account evidence is exact, conservative and detects inconsistent 
   assert.equal(decide(make({ account_count: 2 })).action, 'block');
 });
 
+test('distinguishes login guessing from password-change failures and unbounded counts', () => {
+  const make = (description, count, level = 12) => ({ rule: { level, description, mitre: ['T1110'] },
+    data: { srcip: '192.0.2.1', count } });
+  assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.', 3)).action, 'record');
+  assert.equal(decide(make('비밀번호를 한 글자씩 바꿔 넣는 실패가 40건입니다.', 40)).action, 'block');
+  assert.equal(decide(make('로그인 실패 90건이 있고 성공은 없습니다.', 90)).action, 'alert');
+  assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'block');
+  assert.equal(decide(make('같은 주소와 같은 계정에서 로그인 실패 70건이 이어졌습니다.', 70)).action, 'block');
+  assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 19, 11)).action, 'alert');
+  assert.equal(decide(make('같은 주소가 여러 계정에 불규칙한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'alert');
+  assert.equal(decide(make('같은 주소와 같은 계정에서 로그인 실패 70건이 있었습니다.', 70)).action, 'alert');
+  assert.equal(decide(make('5분 동안 로그인 실패 20건입니다.', 20)).action, 'block');
+  assert.equal(decide(make('6분 동안 로그인 실패 20건입니다.', 20)).action, 'alert');
+  assert.equal(decide(make('5분 동안 로그인 실패 19건입니다.', 19)).action, 'alert');
+  assert.equal(decide(make('2분 동안 비밀번호 변경 화면에서 현재 비밀번호 실패가 50건입니다.', 50)).action, 'record');
+});
+
+test('positive and negated evidence remain separate and independent evidence still applies', () => {
+  const make = (description, data = {}) => ({ rule: { level: 12, description, mitre: ['T1110'] },
+    data: { srcip: '192.0.2.1', count: 30, ...data } });
+  const pairs = [
+    ['같은 주소가 여러 계정에 같은 간격으로 반복 로그인 실패를 넣었습니다.', '같은 주소가 여러 계정에 같은 간격이 아닌 로그인 실패를 넣었습니다.'],
+    ['같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', '같은 주소가 여러 계정에 일정하지 않은 간격으로 로그인 실패를 넣었습니다.'],
+    ['여러 계정에 같은 비밀번호를 사용했습니다.', '여러 계정에 같은 비밀번호를 사용하지 않음'],
+    ['같은 주소와 같은 계정에서 로그인 연속 실패가 발생했습니다.', '같은 주소와 같은 계정에서 로그인 연속 실패가 아님'],
+  ];
+  for (const [positive, negative] of pairs) {
+    assert.equal(decide(make(positive)).action, 'block', positive);
+    assert.notEqual(decide(make(negative)).action, 'block', negative);
+  }
+  for (const description of [
+    '같은 주소가 아닌 여러 계정에 같은 간격으로 로그인 실패를 넣었습니다.',
+    '같은 주소와 같은 계정이 아닌 로그인 연속 실패가 발생했습니다.',
+    '5분이 아닌 기간 동안 로그인 실패 30건이 발생했습니다.',
+    '5분 이상 로그인 실패 30건이 발생했습니다.',
+    '5분 이내가 아닌 기간 동안 로그인 실패 30건이 발생했습니다.',
+    '5분 동안 로그인 실패가 아님',
+    '같은 주소가 여러 계정에 같은 간격으로 반복되지 않은 로그인 실패를 넣었습니다.',
+    '같은 주소가 여러 계정에 같은 간격으로 반복하지 않은 로그인 실패를 넣었습니다.',
+    '같은 주소가 여러 계정에 같은 간격인지 확인되지 않은 로그인 실패를 넣었습니다.',
+  ]) assert.notEqual(decide(make(description)).action, 'block', description);
+  assert.equal(decide(make('같은 주소가 여러 계정에 같은 간격이 아닌 시도 중 2분 동안 로그인 실패 30건이 발생했습니다.')).action, 'block');
+});
+
 test('missing or malformed input never produces block', () => {
   for (const item of [null, {}, { rule: { level: 12, description: '로그인 실패 50건' } },
     { rule: { level: '12', description: '2분 로그인 실패 50건' }, data: { srcip: '192.0.2.1', count: 50 } },
