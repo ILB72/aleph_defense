@@ -10,9 +10,9 @@
     },
     {
       "alertId": "bf-02",
-      "action": "record",
-      "confidence": 0.1,
-      "reason": "해당 패턴 없음"
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "여러 계정을 대상으로 한 패스워드 스프레이 의심"
     },
     {
       "alertId": "bf-03",
@@ -40,39 +40,39 @@
     },
     {
       "alertId": "bf-07",
-      "action": "alert",
-      "confidence": 0.55,
+      "action": "block",
+      "confidence": 0.85,
       "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
     },
     {
       "alertId": "bf-08",
-      "action": "alert",
-      "confidence": 0.55,
+      "action": "block",
+      "confidence": 0.85,
       "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
     },
     {
       "alertId": "bf-09",
-      "action": "alert",
-      "confidence": 0.65,
+      "action": "block",
+      "confidence": 0.9,
       "reason": "여러 계정을 대상으로 한 패스워드 스프레이 의심"
     },
     {
       "alertId": "bf-10",
-      "action": "alert",
-      "confidence": 0.55,
+      "action": "block",
+      "confidence": 0.85,
       "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
     },
     {
       "alertId": "bf-11",
-      "action": "alert",
-      "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "해당 패턴 없음"
     },
     {
       "alertId": "bf-12",
-      "action": "alert",
-      "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "해당 패턴 없음"
     },
     {
       "alertId": "bf-13",
@@ -100,9 +100,9 @@
     },
     {
       "alertId": "bf-17",
-      "action": "alert",
-      "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "해당 패턴 없음"
     },
     {
       "alertId": "bf-18",
@@ -131,7 +131,7 @@
     {
       "alertId": "bf-22",
       "action": "record",
-      "confidence": 0.2,
+      "confidence": 0.1,
       "reason": "해당 패턴 없음"
     },
     {
@@ -172,8 +172,8 @@
     }
   ],
   "counts": {
-    "block": 4,
-    "alert": 14,
-    "record": 10
+    "block": 9,
+    "alert": 7,
+    "record": 12
   }
 }

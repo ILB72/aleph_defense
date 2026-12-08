@@ -18,7 +18,7 @@ test('local XDR candidates expire, deduplicate and leave existing decision uncha
     assert.equal(first.candidate.alertId, fixture.alerts[0].id);
     assert.equal(first.candidate.expiresAt, new Date(current + 60000).toISOString());
     assert.equal(duplicate.status, 'duplicate');
-    assert.equal((await responder.handle(fixture.alerts[10])).status, 'no_candidate');
+    assert.equal((await responder.handle(fixture.alerts[12])).status, 'no_candidate');
     assert.equal((await responder.handle(fixture.alerts[19])).status, 'no_candidate');
     assert.equal((await responder.handle({ id: 'bf-99', data: { srcip: 'invalid' } })).status, 'invalid');
     assert.equal((await responder.handle({ ...fixture.alerts[0], id: 'token-secret' })).status, 'invalid');

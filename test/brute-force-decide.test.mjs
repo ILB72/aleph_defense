@@ -6,7 +6,8 @@ import { decide } from '../xdr/brute-force/decide.mjs';
 test('classifies observed burst, ambiguous failures and normal events', async () => {
   const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/brute-force.json', import.meta.url)));
   assert.equal(decide(fixture.alerts[0]).action, 'block');
-  assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[2]).action, 'block');
+  assert.equal(decide(fixture.alerts[12]).action, 'alert');
   assert.equal(decide(fixture.alerts[19]).action, 'record');
   const spray = { rule: { level: 9, description: '같은 주소에서 여러 계정의 로그인 실패가 발생했습니다.' },
     data: { srcip: '192.0.2.1', count: '5' } };
@@ -20,6 +21,37 @@ test('classifies observed burst, ambiguous failures and normal events', async ()
     assert.equal(result.action, result.confidence >= 0.85 ? 'block' : result.confidence >= 0.5 ? 'alert' : 'record');
     assert.ok(typeof result.reason === 'string' && !/[\r\n]/u.test(result.reason));
   }
+});
+
+test('same-password evidence, account count alone and successful logins stay distinct', () => {
+  const make = (description, data = {}) => ({ rule: { level: 11, description, mitre: ['T1110'] }, data: { srcip: '192.0.2.1', ...data } });
+  const explicit = decide(make('같은 비밀번호를 여러 계정에 시도했습니다.', { accounts: 20 }));
+  assert.equal(explicit.action, 'block');
+  assert.ok(explicit.confidence >= 0.85);
+  const accountsOnly = decide(make('같은 주소에서 여러 계정에 로그인 실패가 있었습니다.', { accounts: 20, count: 20 }));
+  assert.equal(accountsOnly.action, 'alert');
+  assert.ok(accountsOnly.confidence >= 0.5 && accountsOnly.confidence < 0.85);
+  assert.equal(decide(make('2분 동안 같은 주소에서 계정 20개에 로그인 실패가 있었습니다.', { accounts: 20, count: 20 })).action, 'alert');
+  assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 })).action, 'record');
+  assert.notEqual(decide(make('여러 계정에 같은 비밀번호를 사용하지 않았습니다.', { accounts: 20 })).action, 'block');
+});
+
+test('distinct account evidence is exact, conservative and detects inconsistent aggregates', () => {
+  const make = data => ({ rule: { level: 11, description: '같은 비밀번호를 시도했습니다.', mitre: ['T1110'] },
+    data: { srcip: '192.0.2.1', ...data } });
+  assert.notEqual(decide(make({ accounts: ['user01', 'user01'] })).action, 'block');
+  assert.notEqual(decide(make({ accounts: 'user01,user01' })).action, 'block');
+  assert.equal(decide(make({ accounts: ['user01', 'user02'] })).action, 'block');
+  assert.equal(decide(make({ accounts: ['User01', 'user01'] })).action, 'block');
+  for (const accounts of [[], ['', 'user01'], ['user01', null], ['user01', ' user01'],
+    ['user01', 'user01\n'], ['user01', 'e\u0301'], 'user01,,user02']) {
+    assert.notEqual(decide(make({ accounts })).action, 'block');
+  }
+  assert.notEqual(decide(make({ accounts: ['user01', 'user01'], account_count: 2 })).action, 'block');
+  assert.notEqual(decide(make({ accounts: ['user01', 'user02'], account_count: 3 })).action, 'block');
+  assert.notEqual(decide(make({ accounts: ['user01', 'user02'], account_count: 'bad' })).action, 'block');
+  assert.equal(decide(make({ accounts: ['user01', 'user02'], account_count: 2 })).action, 'block');
+  assert.equal(decide(make({ account_count: 2 })).action, 'block');
 });
 
 test('missing or malformed input never produces block', () => {

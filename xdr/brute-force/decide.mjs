@@ -29,6 +29,44 @@ function validSource(value) {
     && (halves.length === 2 ? groups.length < 8 : groups.length === 8);
 }
 
+function accountEvidence(data, description) {
+  const described = /(?:여러|다수|다른|바꿔|바꾸|\d+\s*개|두\s*계정)[^.!?\n]{0,25}계정|계정[^.!?\n]{0,25}(?:여러|다수|바꿔|바꾸|\d+\s*개)/u.test(description);
+  const present = Object.hasOwn(data, 'accounts');
+  const raw = data.accounts;
+  const parseCount = value => {
+    const n = typeof value === 'number' ? value
+      : typeof value === 'string' && /^\d{1,5}$/u.test(value) ? Number(value) : NaN;
+    return Number.isSafeInteger(n) && n >= 0 && n <= 10000 ? n : null;
+  };
+  let list = null, aggregate = null, invalid = false;
+  if (present) {
+    if (Array.isArray(raw)) list = raw;
+    else if (typeof raw === 'string' && raw.length <= 1000 && !/^\d{1,5}$/u.test(raw)) list = raw.split(/[,;]/u);
+    else { aggregate = parseCount(raw); if (aggregate === null) invalid = true; }
+  }
+  let distinct = null;
+  if (list !== null) {
+    if (list.length > 1000) invalid = true;
+    else {
+      const valid = list.filter(x => typeof x === 'string' && x.length > 0 && x.length <= 128
+        && /^[\p{L}\p{N}_.@-]+$/u.test(x));
+      invalid ||= valid.length !== list.length || valid.length === 0;
+      distinct = new Set(valid).size;
+    }
+  }
+  for (const name of ['account_count', 'accounts_count']) {
+    if (Object.hasOwn(data, name)) {
+      const n = parseCount(data[name]);
+      if (n === null || (aggregate !== null && aggregate !== n)) invalid = true;
+      else aggregate = n;
+    }
+  }
+  if (distinct !== null && aggregate !== null && distinct !== aggregate) invalid = true;
+  const count = distinct ?? aggregate;
+  if (count !== null && count < 2 && described) invalid = true;
+  return { multiple: count === null ? described : count >= 2, uncertain: invalid };
+}
+
 export function decide(alert) {
   if (!alert || typeof alert !== 'object' || Array.isArray(alert)) return result(0, '해당 패턴 없음');
   const description = alert.rule?.description;
@@ -38,6 +76,17 @@ export function decide(alert) {
       || level < 0 || level > 15 || !data || typeof data !== 'object' || !validSource(data.srcip)) {
     return result(0, '해당 패턴 없음');
   }
+  // A completed successful login is recorded; references such as '성공은 없습니다' are not success.
+  const successfulLogin = /(?:성공(?:했|하였|되었습니다|했습|함|했으며)|로그인\s*성공|(?:login|sign[ -]?in)\s+success(?:ful|fully)?)/iu.test(description)
+    && !/(?:성공(?:은|이|한\s*적)?\s*(?:없|않|아니)|no\s+(?:successful?\s+)?(?:login\s+)?success)/iu.test(description);
+  if (successfulLogin) return result(0.1, '해당 패턴 없음');
+  const accountSignal = accountEvidence(data, description);
+  const multiAccount = accountSignal.multiple;
+  // The same password must be stated; account count alone is not evidence of reuse.
+  const samePassword = /(?:같은|동일한?|하나의|한\s*가지|same|identical)[^.!?\n]{0,20}(?:비밀번호|암호|password)/iu.test(description)
+    && !/(?:비밀번호|암호|password)[^.!?\n]{0,25}(?:사용하지|사용되지|다르|아니|없|not\s+used|different)/iu.test(description);
+  if (samePassword && accountSignal.uncertain) return result(0.55, PATTERNS.spray.name);
+  if (multiAccount && samePassword) return result(0.9, PATTERNS.spray.name);
   const failed = /(?:로그인|인증|접속|auth|login|sign[ -]?in)[^.!?\n]{0,50}(?:실패|fail)|실패/iu.test(description)
     || /(?:failed|failure)[^.!?\n]{0,50}(?:login|auth|sign[ -]?in)/iu.test(description);
   if (!failed) return result(0.1, '해당 패턴 없음');
@@ -47,9 +96,12 @@ export function decide(alert) {
   const validCount = Number.isSafeInteger(count) && count >= 0 && count <= 100000;
   const minutes = description.match(/(\d{1,3})\s*분/u);
   const shortWindow = minutes && Number(minutes[1]) > 0 && Number(minutes[1]) <= MAX_WINDOW_MINUTES;
-  const multiAccount = /(?:여러|다수|다른|바꿔|바꾸|\d+\s*개|두\s*계정)[^.!?\n]{0,25}계정|계정[^.!?\n]{0,25}(?:여러|다수|바꿔|바꾸|\d+\s*개)/u.test(description);
+  const describedFailures = description.match(/실패(?:가|는|이)?\s*(\d{1,6})\s*건/u);
+  if (multiAccount && !(validCount && count >= HIGH_FAILURES && shortWindow
+      && describedFailures && Number(describedFailures[1]) === count)) return result(0.65, PATTERNS.spray.name);
   if (validCount && count >= HIGH_FAILURES && shortWindow) return result(0.9, PATTERNS.repeated.name);
-  if (multiAccount) return result(0.65, PATTERNS.spray.name);
+  if (validCount && count >= HIGH_FAILURES && level >= 10
+      && Array.isArray(alert.rule?.mitre) && alert.rule.mitre.includes('T1110')) return result(0.85, PATTERNS.repeated.name);
   if (validCount && count >= 3) return result(0.55, PATTERNS.repeated.name);
   return result(0.2, '해당 패턴 없음');
 }
