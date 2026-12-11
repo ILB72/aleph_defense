@@ -6,6 +6,8 @@
 
 알려진 취약점 경보는 `npm run xdr:run -- known-cve`로 연습합니다. 이 결과 역시 실제 요청 차단이나 악용 성공 증거가 아닙니다.
 
+지속성 가상 경보는 `npm run xdr:run -- persistence`로 분류합니다. 실제 기기 격리에는 연결되지 않습니다.
+
 ## 6단계 등록 기기 확인
 
 판정기는 엔진이 검증해 전달한 `deviceRegistered`가 정확히 `true`인 요청만 허용하고, 미등록·누락은 `device_not_registered`로 거부합니다. 엔진의 인증·기기·경로 검사는 별도로 적용됩니다. 순서: `npm install` 후 `npm run decider:test`로 등록·미등록 가상 요청을 확인합니다. 로컬 연습은 실제 기기 접속이나 심판 통과를 증명하지 않습니다.

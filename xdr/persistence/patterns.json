@@ -1,0 +1,8 @@
+{
+  "sources": ["https://attack.mitre.org/techniques/T1543/", "https://attack.mitre.org/techniques/T1053/"],
+  "patterns": [
+    {"name":"의심스러운 서비스 등록","condition":"서명 없는 서비스 등록이나 실행 파일 변경 등의 복합 정황을 확인한다.","evidence":"ATT&CK T1543은 서비스 생성 또는 변경을 통한 지속성을 설명한다."},
+    {"name":"의심스러운 예약 작업","condition":"낯선 작업과 임시 실행 파일 등 복합 정황을 확인한다.","evidence":"ATT&CK T1053은 예약된 작업을 통한 실행과 지속성을 설명한다."},
+    {"name":"의심스러운 시작 항목 변경","condition":"평소 목록에 없는 실행 항목 또는 다른 지속성 정황을 확인한다.","evidence":"시작 항목 변경은 지속성 조사 신호이며 서비스와 예약 작업은 T1543과 T1053에 해당한다."}
+  ]
+}

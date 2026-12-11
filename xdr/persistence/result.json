@@ -1,0 +1,155 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "persistence",
+  "decisions": [
+    {
+      "alertId": "ps-01",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 서비스 등록"
+    },
+    {
+      "alertId": "ps-02",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 예약 작업"
+    },
+    {
+      "alertId": "ps-03",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 시작 항목 변경"
+    },
+    {
+      "alertId": "ps-04",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 서비스 등록"
+    },
+    {
+      "alertId": "ps-05",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 예약 작업"
+    },
+    {
+      "alertId": "ps-06",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 서비스 등록"
+    },
+    {
+      "alertId": "ps-07",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 예약 작업"
+    },
+    {
+      "alertId": "ps-08",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "의심스러운 서비스 등록"
+    },
+    {
+      "alertId": "ps-09",
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 시작 항목 변경"
+    },
+    {
+      "alertId": "ps-10",
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 시작 항목 변경"
+    },
+    {
+      "alertId": "ps-11",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-12",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-13",
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 시작 항목 변경"
+    },
+    {
+      "alertId": "ps-14",
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 시작 항목 변경"
+    },
+    {
+      "alertId": "ps-15",
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 시작 항목 변경"
+    },
+    {
+      "alertId": "ps-16",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-17",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-18",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-19",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-20",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-21",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-22",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-23",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    },
+    {
+      "alertId": "ps-24",
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 지속성 신호 없음"
+    }
+  ],
+  "counts": {
+    "block": 8,
+    "alert": 5,
+    "record": 11
+  }
+}
