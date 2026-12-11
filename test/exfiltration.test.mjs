@@ -11,6 +11,7 @@ test('exfiltration signals distinguish combined indications and ordinary transfe
   for (const a of fixture.alerts.slice(0, 10)) assert.equal(decide(a).action, 'block');
   for (const a of fixture.alerts.slice(10)) assert.notEqual(decide(a).action, 'block');
   assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[17]).action, 'record');
   assert.equal(decide(fixture.alerts[20]).action, 'record');
   for (const a of [null, {}, { rule: {} }, { rule: { description: 7 } }]) assert.notEqual(decide(a).action, 'block');
   const a = fixture.alerts[0];

@@ -17,6 +17,6 @@ export function decide(alert) {
     || (/짧은 시간/u.test(d) && /자료실 전체/u.test(d));
   if (mitre && strong && Number.isInteger(alert.rule?.level) && alert.rule.level >= 10 && !/실패|아니|아닙|아님/u.test(d))
     return result('block', 0.9, unusualTime && compressed ? PATTERNS[1] : /명령 통로|포트/u.test(d) ? PATTERNS[2] : PATTERNS[0]);
-  if (mitre && /평소와 다른 주소|전송량이 평소보다|처음 보는 주소|한 번에 읽힌|백업처럼|파일 수가 한 번 늘|전송이 실패|명령 통로|일부만 다른 주소/u.test(d)) return result('alert', 0.6, PATTERNS[0]);
+  if (mitre && /평소와 다른 주소|전송량이 평소보다|처음 보는 주소|한 번에 읽힌|백업처럼|파일 수가 한 번 늘|명령 통로|일부만 다른 주소/u.test(d)) return result('alert', 0.6, PATTERNS[0]);
   return result('record', 0.2, '명확한 유출 신호 없음');
 }

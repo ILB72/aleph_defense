@@ -106,9 +106,9 @@
     },
     {
       "alertId": "ex-18",
-      "action": "alert",
-      "confidence": 0.6,
-      "reason": "낯선 목적지의 대량 전송 정황"
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 유출 신호 없음"
     },
     {
       "alertId": "ex-19",
@@ -185,7 +185,7 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 9,
-    "record": 11
+    "alert": 8,
+    "record": 12
   }
 }
