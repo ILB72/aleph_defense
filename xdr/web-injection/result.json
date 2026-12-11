@@ -76,9 +76,9 @@
     },
     {
       "alertId": "wi-13",
-      "action": "alert",
-      "confidence": 0.6,
-      "reason": "주입 의심 표기"
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-14",
@@ -88,9 +88,9 @@
     },
     {
       "alertId": "wi-15",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명시적 주입 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "주입 의심 표기"
     },
     {
       "alertId": "wi-16",
@@ -107,55 +107,55 @@
     {
       "alertId": "wi-18",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-19",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-20",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-21",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-22",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-23",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-24",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-25",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     },
     {
       "alertId": "wi-26",
       "action": "record",
-      "confidence": 0.1,
+      "confidence": 0.2,
       "reason": "명시적 주입 신호 없음"
     }
   ],

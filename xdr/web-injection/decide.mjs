@@ -11,8 +11,8 @@ export function decide(alert) {
   const description = alert.rule?.description;
   const rawCount = alert.data?.count;
   const count = typeof rawCount === 'string' && /^(?:0|[1-9]\d{0,6})$/u.test(rawCount) ? Number(rawCount) : rawCount;
-  if (typeof description !== 'string' || description.length > 1000 || !Number.isInteger(count) || count < 1) return result('record', 0.1, '명시적 주입 신호 없음');
-  const negated = /(?:주입|삽입|구문|표식|구분자|경로 이탈)[^.!?]{0,20}(?:아니|아닙|아님|없(?:습|음|다)|않(?:았|습|음))|정상|공지|수업/u.test(description);
+  if (typeof description !== 'string' || description.length > 1000) return result('record', 0.1, '명시적 주입 신호 없음');
+  const negated = /(?:주입|삽입|구문|표식|구분자|경로 이탈)[^.!?]{0,20}(?:아니|아닙|아님|없(?:습|음|다)|않(?:았|습|음))|공지|수업/u.test(description);
   const pattern = !negated && PATTERNS.find(([, re]) => re.test(description));
   const mitre = Array.isArray(alert.rule?.mitre) && alert.rule.mitre.includes('T1190');
   const ip = alert.data?.srcip;
@@ -20,8 +20,8 @@ export function decide(alert) {
     && ip.split('.').every(x => Number(x) <= 255 && String(Number(x)) === x);
   const repeated = /반복|연속|번갈아|\d+번/u.test(description)
     && !/반복(?:되)?(?:지\s*않|이\s*없|은\s*없)/u.test(description);
-  if (pattern && mitre && ipv4 && Number.isInteger(alert.rule?.level) && alert.rule.level >= 8 && count >= 5 && repeated)
+  if (pattern && mitre && ipv4 && Number.isInteger(alert.rule?.level) && alert.rule.level >= 8 && Number.isInteger(count) && count >= 5 && repeated)
     return result('block', 0.9, pattern[0]);
-  if (pattern || (!negated && /주입처럼 보이는|따옴표|이상한 검색|구분 문자|경로에 up|주소가 평소보다 깁/u.test(description))) return result('alert', 0.6, pattern?.[0] ?? '주입 의심 표기');
+  if (pattern || (!negated && /주입처럼 보이는|따옴표|이상한 검색|구분 문자|경로에 up/u.test(description))) return result('alert', 0.6, pattern?.[0] ?? '주입 의심 표기');
   return result('record', 0.2, '명시적 주입 신호 없음');
 }
