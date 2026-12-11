@@ -4,6 +4,7 @@ import { readFile, mkdtemp, appendFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createResponder } from '../xdr/brute-force/respond.mjs';
+import { decide as existingDecider } from '../src/decider.mjs';
 
 test('local XDR candidates expire, deduplicate and leave existing decision unchanged', async () => {
   const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/brute-force.json', import.meta.url)));
@@ -26,7 +27,7 @@ test('local XDR candidates expire, deduplicate and leave existing decision uncha
     const baseline = await responder.evaluateExisting({ requestId: 'test-request' });
     assert.equal(baseline.xdrStatus, 'unmapped_request_source');
     assert.equal(baseline.existingDecision.decision, 'deny');
-    assert.deepEqual(baseline.existingDecision.ruleIds, ['starter.deny']);
+    assert.deepEqual(baseline.existingDecision, await existingDecider({ requestId: 'test-request' }));
     const lines = (await readFile(log, 'utf8')).trim().split('\n');
     assert.equal(lines.length, 1);
     assert.deepEqual(Object.keys(JSON.parse(lines[0])).sort(), ['alertId', 'event', 'expiresAt']);
@@ -49,7 +50,7 @@ test('trusted local fixture source matches a candidate, ignores forged headers a
   assert.equal(attack.xdr.action, 'deny');
   assert.equal(attack.xdr.alertId, fixture.alerts[0].id);
   assert.equal(attack.existingDecision.decision, 'deny');
-  assert.deepEqual(attack.existingDecision.ruleIds, ['starter.deny']);
+  assert.deepEqual(attack.existingDecision, await existingDecider({ requestId: 'attack' }));
   const normal = await responder.evaluateSimulation({ requestId: 'normal' }, { 'x-forwarded-for': attackIp });
   assert.equal(normal.xdr.status, 'no_match_simulation');
   assert.equal(normal.xdr.action, null);

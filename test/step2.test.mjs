@@ -137,6 +137,11 @@ test('step 3 check reports actual status for anonymous and malformed-token reque
     assert.equal(requests[3].path, '/rest/v1/notes');
     assert.ok(requests[3].options.headers.apikey.startsWith('sb_publishable_'));
     assert.match(step5[3].observed, /HTTP 401/u);
+    requests.length = 0;
+    const step6 = await runAttackChecks({ ...config, step: 6, publicAppUrl: 'https://example.vercel.app' });
+    assert.equal(step6.length, 4);
+    assert.equal(requests[3].path, '/rest/v1/notes');
+    assert.match(step6[3].observed, /HTTP 401/u);
     await assert.rejects(() => runAttackChecks({ ...config, step: 5, publicAppUrl: 'https://example.vercel.app',
       originalApiUrl: `${config.originalApiUrl}?select=*` }));
     assert.doesNotMatch(JSON.stringify(checks), /untrusted body/u);

@@ -1,5 +1,11 @@
 # BYTE BACK 방어전 시작 틀 R5
 
+## 6단계 등록 기기 확인
+
+판정기는 엔진이 검증해 전달한 `deviceRegistered`가 정확히 `true`인 요청만 허용하고, 미등록·누락은 `device_not_registered`로 거부합니다. 엔진의 인증·기기·경로 검사는 별도로 적용됩니다. 순서: `npm install` 후 `npm run decider:test`로 등록·미등록 가상 요청을 확인합니다. 로컬 연습은 실제 기기 접속이나 심판 통과를 증명하지 않습니다.
+
+제출 묶음의 자기 점검은 기존 비로그인 요청과 원본 자료 API 접근만 확인하며, 실제 미등록 기기 접속을 시험하지 않습니다.
+
 ## 서버 세션 변경 작업
 
 로그인은 서버 함수에서 처리하고, 브라우저에는 HttpOnly·Secure·SameSite=Strict 쿠키의 불투명 세션 ID만 보냅니다. 서버 전용 세션 테이블에는 ID의 해시, 짧은 만료 시각과 검증용 접근 토큰을 저장하며 refresh token은 저장하지 않습니다. 만료 시 다시 로그인해야 합니다. 적용 전 [세션 테이블 SQL](supabase/session-store.sql)을 검토하여 별도로 적용해야 합니다. 서버 환경변수는 기존 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 사용합니다.
