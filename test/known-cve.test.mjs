@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { decide } from '../xdr/known-cve/decide.mjs';
 import { readAlerts } from '../xdr/known-cve/read-alerts.mjs';
 import { createResponder } from '../xdr/known-cve/respond.mjs';
+import { fixtureRequests } from '../scripts/fixture-7.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/known-cve.json', import.meta.url)));
 test('known CVE signals distinguish complete lookup from names and normal events', async () => {
@@ -31,11 +32,11 @@ test('known CVE candidates are local, expire and preserve the existing verdict',
   assert.equal((await r.handle(fixture.alerts[14])).status, 'no_candidate');
   assert.equal((await r.handle(fixture.alerts[16])).status, 'no_candidate');
   assert.equal((await r.handle({ id: 'kc-99', data: { srcip: 'bad' } })).status, 'invalid');
-  const decision = await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true });
+  const decision = await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true });
   assert.equal(decision.existingDecision.decision, 'allow');
   assert.equal(decision.xdr.action, 'deny');
   assert.deepEqual(Object.keys(JSON.parse(lines[0])).sort(), ['alertId', 'event', 'expiresAt']);
   assert.doesNotMatch(lines[0], /jndi|ldap|srcip|srcuser|description|token/iu);
   now += 60000;
-  assert.equal((await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true })).xdr.action, null);
+  assert.equal((await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true })).xdr.action, null);
 });

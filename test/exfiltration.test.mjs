@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { decide } from '../xdr/exfiltration/decide.mjs';
 import { readAlerts } from '../xdr/exfiltration/read-alerts.mjs';
 import { createResponder } from '../xdr/exfiltration/respond.mjs';
+import { fixtureRequests } from '../scripts/fixture-7.mjs';
 const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/exfiltration.json', import.meta.url)));
 
 test('exfiltration signals distinguish combined indications and ordinary transfer events', async () => {
@@ -29,10 +30,10 @@ test('local destination candidates expire without changing the existing decision
   assert.equal((await r.handle(fixture.alerts[10])).status, 'no_candidate');
   assert.equal((await r.handle(fixture.alerts[20])).status, 'no_candidate');
   assert.equal((await r.handle({ id: 'ex-99', data: { dstip: 'bad' } })).status, 'invalid');
-  const decision = await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true });
+  const decision = await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true });
   assert.equal(decision.existingDecision.decision, 'allow');
   assert.equal(decision.xdr.action, 'deny');
   assert.deepEqual(Object.keys(JSON.parse(lines[0])).sort(), ['alertId', 'event', 'expiresAt']);
   now += 60000;
-  assert.equal((await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true })).xdr.action, null);
+  assert.equal((await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true })).xdr.action, null);
 });

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { decide } from '../xdr/persistence/decide.mjs';
 import { readAlerts } from '../xdr/persistence/read-alerts.mjs';
 import { createResponder } from '../xdr/persistence/respond.mjs';
+import { fixtureRequests } from '../scripts/fixture-7.mjs';
 const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/persistence.json', import.meta.url)));
 
 test('persistence signals distinguish combined signs, uncertain changes and normal events', async () => {
@@ -34,10 +35,10 @@ test('persistence candidate expires without changing the existing decision', asy
   assert.equal((await r.handle(fixture.alerts[8])).status, 'no_candidate');
   assert.equal((await r.handle(fixture.alerts[16])).status, 'no_candidate');
   assert.equal((await r.handle({ id: 'ps-99', data: { srcip: 'bad' } })).status, 'invalid');
-  const decision = await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true });
+  const decision = await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true });
   assert.equal(decision.existingDecision.decision, 'allow');
   assert.equal(decision.xdr.action, 'deny');
   assert.deepEqual(Object.keys(JSON.parse(lines[0])).sort(), ['alertId', 'event', 'expiresAt']);
   now += 60000;
-  assert.equal((await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true })).xdr.action, null);
+  assert.equal((await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true })).xdr.action, null);
 });

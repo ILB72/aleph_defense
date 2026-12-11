@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { decide } from '../xdr/privilege/decide.mjs';
 import { readAlerts } from '../xdr/privilege/read-alerts.mjs';
 import { createResponder } from '../xdr/privilege/respond.mjs';
+import { fixtureRequests } from '../scripts/fixture-7.mjs';
 const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/privilege.json', import.meta.url)));
 
 test('privilege signals distinguish combined signs and ordinary account activity', async () => {
@@ -28,10 +29,10 @@ test('privilege candidates expire and do not revoke a real session', async () =>
   assert.equal((await r.handle(fixture.alerts[9])).status, 'no_candidate');
   assert.equal((await r.handle(fixture.alerts[17])).status, 'no_candidate');
   assert.equal((await r.handle({ id: 'pv-99', data: { srcip: 'bad' } })).status, 'invalid');
-  const decision = await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true });
+  const decision = await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true });
   assert.equal(decision.existingDecision.decision, 'allow');
   assert.equal(decision.xdr.action, 'deny');
   assert.deepEqual(Object.keys(JSON.parse(lines[0])).sort(), ['alertId', 'event', 'expiresAt']);
   now += 60000;
-  assert.equal((await r.evaluateSimulation({ requestId: 'test', deviceRegistered: true })).xdr.action, null);
+  assert.equal((await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'test', deviceRegistered: true })).xdr.action, null);
 });

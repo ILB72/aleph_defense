@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { decide } from '../xdr/web-injection/decide.mjs';
 import { readAlerts } from '../xdr/web-injection/read-alerts.mjs';
 import { createResponder } from '../xdr/web-injection/respond.mjs';
+import { fixtureRequests } from '../scripts/fixture-7.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/web-injection.json', import.meta.url)));
 test('training alerts distinguish repeated injection, ambiguity and ordinary events', async () => {
@@ -40,12 +41,12 @@ test('local candidates expire and never change existing decisions or trust heade
   assert.equal((await r.handle(fixture.alerts[15])).status, 'no_candidate');
   assert.equal((await r.handle(fixture.alerts[17])).status, 'no_candidate');
   assert.equal((await r.handle({ id: 'wi-99', data: { srcip: 'invalid' } })).status, 'invalid');
-  assert.equal((await r.evaluateSimulation({ requestId: 'attack', deviceRegistered: true })).xdr.action, 'deny');
-  const normal = await r.evaluateSimulation({ requestId: 'normal', deviceRegistered: true, headers: { 'x-forwarded-for': a.data.srcip } });
+  assert.equal((await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'attack', deviceRegistered: true })).xdr.action, 'deny');
+  const normal = await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'normal', deviceRegistered: true, headers: { 'x-forwarded-for': a.data.srcip } });
   assert.equal(normal.xdr.action, null);
   assert.equal(normal.existingDecision.decision, 'allow');
   assert.equal(logs.length, 1);
   assert.deepEqual(Object.keys(JSON.parse(logs[0])).sort(), ['alertId', 'event', 'expiresAt']);
   now += 60000;
-  assert.equal((await r.evaluateSimulation({ requestId: 'attack', deviceRegistered: true })).xdr.action, null);
+  assert.equal((await r.evaluateSimulation({ ...fixtureRequests().normal, requestId: 'attack', deviceRegistered: true })).xdr.action, null);
 });
