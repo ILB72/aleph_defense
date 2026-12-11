@@ -76,9 +76,9 @@
     },
     {
       "alertId": "ex-13",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 유출 신호 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "전송 관련 약한 정황 확인"
     },
     {
       "alertId": "ex-14",
@@ -106,9 +106,9 @@
     },
     {
       "alertId": "ex-18",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 유출 신호 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "전송 관련 약한 정황 확인"
     },
     {
       "alertId": "ex-19",
@@ -185,7 +185,7 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 8,
-    "record": 12
+    "alert": 10,
+    "record": 10
   }
 }
