@@ -1,0 +1,8 @@
+{
+  "source": "https://attack.mitre.org/techniques/T1190/",
+  "cve": "CVE-2021-44228",
+  "patterns": [
+    {"name":"원격 조회 구문 정황","condition":"요청 입력에 완전한 JNDI 원격 조회 형태가 관찰된다.","evidence":"ATT&CK T1190은 공개 애플리케이션 취약점을 이용한 접근을 설명한다."},
+    {"name":"취약점 점검 도구 정황","condition":"경보에 알려진 취약점 점검 도구 흔적이 명시된다.","evidence":"알려진 취약점을 대상으로 하는 점검 흔적은 T1190 관련 시도 조사에 사용할 수 있다."}
+  ]
+}
