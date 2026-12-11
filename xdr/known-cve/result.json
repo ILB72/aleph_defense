@@ -76,9 +76,9 @@
     },
     {
       "alertId": "kc-13",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "취약점 점검 도구 정황"
     },
     {
       "alertId": "kc-14",
@@ -149,7 +149,7 @@
   ],
   "counts": {
     "block": 8,
-    "alert": 1,
-    "record": 15
+    "alert": 2,
+    "record": 14
   }
 }
