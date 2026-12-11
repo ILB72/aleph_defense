@@ -1,5 +1,9 @@
 # BYTE BACK 방어전 시작 틀 R5
 
+## XDR 웹 입력 조작 연습
+
+`npm run xdr:run -- web-injection`으로 가상 경보를 다시 분류합니다. 반복 주입 정황의 차단 후보는 로컬 모의 결과이며 실제 ZTNA 요청 차단에 연결되지 않았습니다. 자세한 기준과 한계는 [XDR 안내](xdr/README.md)를 참고하세요.
+
 ## 6단계 등록 기기 확인
 
 판정기는 엔진이 검증해 전달한 `deviceRegistered`가 정확히 `true`인 요청만 허용하고, 미등록·누락은 `device_not_registered`로 거부합니다. 엔진의 인증·기기·경로 검사는 별도로 적용됩니다. 순서: `npm install` 후 `npm run decider:test`로 등록·미등록 가상 요청을 확인합니다. 로컬 연습은 실제 기기 접속이나 심판 통과를 증명하지 않습니다.

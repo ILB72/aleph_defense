@@ -1,0 +1,9 @@
+{
+  "source": "https://attack.mitre.org/techniques/T1190/",
+  "patterns": [
+    {"name":"반복 SQL 주입 정황","condition":"동일 주소의 반복 경보에서 SQL 구문 삽입을 명시한다.","evidence":"ATT&CK T1190은 공개 애플리케이션 취약점 악용을 설명한다."},
+    {"name":"반복 스크립트 주입 정황","condition":"동일 주소의 반복 경보에서 스크립트 삽입 표식을 명시한다.","evidence":"ATT&CK T1190은 공개 애플리케이션의 입력 취약점 악용을 설명한다."},
+    {"name":"반복 경로 역행 정황","condition":"동일 주소의 반복 경보에서 경로 역행 또는 이탈을 명시한다.","evidence":"ATT&CK T1190은 공개 애플리케이션의 취약점을 통한 접근을 설명한다."},
+    {"name":"반복 명령 주입 정황","condition":"동일 주소의 반복 경보에서 명령 구분자 표기를 명시한다.","evidence":"ATT&CK T1190은 공개 애플리케이션의 명령 주입 취약점 악용을 설명한다."}
+  ]
+}
