@@ -1,0 +1,8 @@
+{
+  "sources": ["https://attack.mitre.org/techniques/T1041/", "https://attack.mitre.org/techniques/T1048/"],
+  "patterns": [
+    {"name":"낯선 목적지의 대량 전송 정황","condition":"처음 보는 목적지와 대량 또는 반복 전송이 함께 관찰된다.","evidence":"ATT&CK T1041은 명령 통로를 이용한 자료 유출을 설명한다."},
+    {"name":"시간 외 압축 자료 전송 정황","condition":"업무 시간 밖 압축 파일이 낯선 목적지로 전송된다.","evidence":"ATT&CK T1048은 다른 통신 프로토콜을 통한 자료 유출을 설명한다."},
+    {"name":"비정상 경로의 반복 전송 정황","condition":"낯선 포트나 명령 통로와 반복 전송 등 복합 정황을 확인한다.","evidence":"ATT&CK T1041과 T1048은 서로 다른 통로를 통한 자료 유출을 설명한다."}
+  ]
+}
