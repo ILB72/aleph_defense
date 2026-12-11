@@ -11,6 +11,9 @@ test('privilege signals distinguish combined signs and ordinary account activity
   for (const a of fixture.alerts.slice(0, 9)) assert.equal(decide(a).action, 'block');
   for (const a of fixture.alerts.slice(9)) assert.notEqual(decide(a).action, 'block');
   assert.equal(decide(fixture.alerts[9]).action, 'alert');
+  assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[12]).action, 'alert');
+  assert.equal(decide(fixture.alerts[16]).action, 'alert');
   assert.equal(decide(fixture.alerts[17]).action, 'record');
   for (const a of [null, {}, { rule: {} }, { rule: { description: 7 } }]) assert.notEqual(decide(a).action, 'block');
   const a = fixture.alerts[0];

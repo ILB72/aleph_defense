@@ -16,6 +16,8 @@ export function decide(alert) {
     || (admin && (elevated || (unusualTime && unfamiliar))) || (elevated && unfamiliar);
   if (mitre && strong && Number.isInteger(alert.rule?.level) && alert.rule.level >= 10 && !/아니|아닙|아님|취소|실패/u.test(d))
     return result('block', 0.9, unusualTime ? PATTERNS[2] : group ? PATTERNS[0] : PATTERNS[1]);
-  if (mitre && /권한 상승|관리자 명령|로컬 그룹|과제 그룹/u.test(d) && !/관리자 그룹은 아닙니다/u.test(d)) return result('alert', 0.6, PATTERNS[1]);
+  const groupChange = /그룹/u.test(d) && /추가|만들|생성|설명[^.!?]{0,20}(?:바뀌|변경)/u.test(d);
+  const accountTypeLookup = /계정 종류/u.test(d) && /조회/u.test(d);
+  if (mitre && (/권한 상승|관리자 명령|로컬 그룹/u.test(d) || groupChange || accountTypeLookup)) return result('alert', 0.6, PATTERNS[1]);
   return result('record', 0.2, '명확한 권한 악용 신호 없음');
 }

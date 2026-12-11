@@ -64,9 +64,9 @@
     },
     {
       "alertId": "pv-11",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 권한 악용 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "낯선 관리자 명령 정황"
     },
     {
       "alertId": "pv-12",
@@ -76,9 +76,9 @@
     },
     {
       "alertId": "pv-13",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 권한 악용 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "낯선 관리자 명령 정황"
     },
     {
       "alertId": "pv-14",
@@ -100,9 +100,9 @@
     },
     {
       "alertId": "pv-17",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 권한 악용 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "낯선 관리자 명령 정황"
     },
     {
       "alertId": "pv-18",
@@ -161,7 +161,7 @@
   ],
   "counts": {
     "block": 9,
-    "alert": 5,
-    "record": 12
+    "alert": 8,
+    "record": 9
   }
 }
