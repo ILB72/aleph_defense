@@ -94,9 +94,9 @@
     },
     {
       "alertId": "kc-16",
-      "action": "alert",
-      "confidence": 0.6,
-      "reason": "원격 조회 구문 정황"
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "명확한 악용 정황 없음"
     },
     {
       "alertId": "kc-17",
@@ -149,7 +149,7 @@
   ],
   "counts": {
     "block": 8,
-    "alert": 3,
-    "record": 13
+    "alert": 2,
+    "record": 14
   }
 }
