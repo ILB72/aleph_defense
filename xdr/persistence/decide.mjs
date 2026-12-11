@@ -18,6 +18,20 @@ export function decide(alert) {
     const name = /예약 작업/u.test(description) ? PATTERNS[1] : /시작 폴더|시작 프로그램/u.test(description) ? PATTERNS[2] : PATTERNS[0];
     return result('block', 0.9, name);
   }
-  if (mitre && /서명은 확인되지 않았|서명은 아직 모릅니다|서비스 등록은 없습니다|시작 폴더 변경|예약 작업 이름이 수업 과제와 비슷/u.test(description)) return result('alert', 0.6, PATTERNS[2]);
+  const unknownSignature = /서명[^.!?]{0,20}(?:확인되지 않|확인 안|미확인|모릅|모르)/u.test(description);
+  const newTask = task && /새|추가|만들|생성|등록/u.test(description) && !/기존|평소.*그대로/u.test(description);
+  const changedStartup = startup && /변경|추가|등록|새/u.test(description)
+    && !/읽기만|변경(?:은|이) 없|(?:추가|등록|변경)(?:되)?지\s*않/u.test(description);
+  const uncertainTaskName = task && /이름/u.test(description) && /비슷|불명|모르|알 수 없/u.test(description);
+  const temporaryExecutable = temporary && /실행 파일|프로그램/u.test(description);
+  // A changed service or a single observed scheduled task warrants review when
+  // the alert does not identify it as an established, expected activity.
+  const established = /기존|평소|운영체제 업데이트/u.test(description);
+  const serviceChange = service && /(?:설명|상태)[^.!?]{0,20}(?:바뀌|변경)|멈췄[^.!?]{0,30}다시 시작/u.test(description) && !established;
+  const unexplainedTask = task && /작업이\s*(?:하나|1건|한 건)/u.test(description) && !established;
+  if (mitre && ((unknownSignature && (service || task || startup || /시작 항목/u.test(description)))
+      || newTask || changedStartup || uncertainTaskName || temporaryExecutable || serviceChange || unexplainedTask)) {
+    return result('alert', 0.6, task ? PATTERNS[1] : startup ? PATTERNS[2] : PATTERNS[0]);
+  }
   return result('record', 0.2, '명확한 지속성 신호 없음');
 }

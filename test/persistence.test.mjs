@@ -11,7 +11,16 @@ test('persistence signals distinguish combined signs, uncertain changes and norm
   for (const a of fixture.alerts.slice(0, 8)) assert.equal(decide(a).action, 'block');
   for (const a of fixture.alerts.slice(8)) assert.notEqual(decide(a).action, 'block');
   assert.equal(decide(fixture.alerts[8]).action, 'alert');
+  assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[11]).action, 'alert');
+  assert.equal(decide(fixture.alerts[15]).action, 'alert');
   assert.equal(decide(fixture.alerts[16]).action, 'record');
+  const ambiguous = description => ({ rule: { description, level: 6, mitre: ['T1053'] } });
+  assert.equal(decide(ambiguous('새 예약 작업을 등록했으며 서명은 미확인입니다.')).action, 'alert');
+  assert.equal(decide(ambiguous('시작 프로그램이 추가됐으나 출처를 모릅니다.')).action, 'alert');
+  assert.equal(decide(ambiguous('기존 예약 작업이 평소 시각에 그대로 실행됐습니다.')).action, 'record');
+  assert.equal(decide(ambiguous('시작 프로그램 목록을 읽기만 했습니다.')).action, 'record');
+  assert.equal(decide(ambiguous('시작 프로그램이 추가되지 않았습니다.')).action, 'record');
   for (const a of [null, {}, { rule: {} }, { rule: { description: 7 } }]) assert.notEqual(decide(a).action, 'block');
   const a = fixture.alerts[0];
   assert.notEqual(decide({ ...a, rule: { ...a.rule, description: `${a.rule.description} 공격이 아닙니다.` } }).action, 'block');

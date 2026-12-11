@@ -54,31 +54,31 @@
       "alertId": "ps-09",
       "action": "alert",
       "confidence": 0.6,
-      "reason": "의심스러운 시작 항목 변경"
+      "reason": "의심스러운 예약 작업"
     },
     {
       "alertId": "ps-10",
       "action": "alert",
       "confidence": 0.6,
-      "reason": "의심스러운 시작 항목 변경"
+      "reason": "의심스러운 서비스 등록"
     },
     {
       "alertId": "ps-11",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 지속성 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 서비스 등록"
     },
     {
       "alertId": "ps-12",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 지속성 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 예약 작업"
     },
     {
       "alertId": "ps-13",
       "action": "alert",
       "confidence": 0.6,
-      "reason": "의심스러운 시작 항목 변경"
+      "reason": "의심스러운 서비스 등록"
     },
     {
       "alertId": "ps-14",
@@ -90,13 +90,13 @@
       "alertId": "ps-15",
       "action": "alert",
       "confidence": 0.6,
-      "reason": "의심스러운 시작 항목 변경"
+      "reason": "의심스러운 예약 작업"
     },
     {
       "alertId": "ps-16",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 지속성 신호 없음"
+      "action": "alert",
+      "confidence": 0.6,
+      "reason": "의심스러운 서비스 등록"
     },
     {
       "alertId": "ps-17",
@@ -149,7 +149,7 @@
   ],
   "counts": {
     "block": 8,
-    "alert": 5,
-    "record": 11
+    "alert": 8,
+    "record": 8
   }
 }
