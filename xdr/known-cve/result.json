@@ -52,27 +52,27 @@
     },
     {
       "alertId": "kc-09",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "취약점 관련 표기 확인"
     },
     {
       "alertId": "kc-10",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "취약점 관련 표기 확인"
     },
     {
       "alertId": "kc-11",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "취약점 관련 표기 확인"
     },
     {
       "alertId": "kc-12",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "취약점 관련 표기 확인"
     },
     {
       "alertId": "kc-13",
@@ -82,9 +82,9 @@
     },
     {
       "alertId": "kc-14",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "취약점 관련 표기 확인"
     },
     {
       "alertId": "kc-15",
@@ -94,9 +94,9 @@
     },
     {
       "alertId": "kc-16",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명확한 악용 정황 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "취약점 관련 표기 확인"
     },
     {
       "alertId": "kc-17",
@@ -149,7 +149,7 @@
   ],
   "counts": {
     "block": 8,
-    "alert": 2,
-    "record": 14
+    "alert": 8,
+    "record": 8
   }
 }

@@ -13,5 +13,9 @@ export function decide(alert) {
   const incomplete = (/조회 형태가 잘린|취약점.*점검/u.test(description) && !/수업용|비슷|없/u.test(description))
     || (/취약점 이름 검색이\s*(?:[2-9]|[1-9]\d+)건/u.test(description) && !/악용 구문은 없/u.test(description));
   if (lookup || tool || incomplete) return result('alert', 0.6, tool ? PATTERNS[1] : PATTERNS[0]);
+  // These weak indicators require review only; they do not establish exploitation.
+  if (mitre && Number.isInteger(alert.rule?.level) && alert.rule.level >= 5
+      && /CVE-\d{4}-\d+|jndi|취약점|조회 구문|라이브러리|점검 도구/iu.test(description))
+    return result('alert', 0.5, '취약점 관련 표기 확인');
   return result('record', 0.2, '명확한 악용 정황 없음');
 }

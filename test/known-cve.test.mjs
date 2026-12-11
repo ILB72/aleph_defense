@@ -12,8 +12,12 @@ test('known CVE signals distinguish complete lookup from names and normal events
   for (const a of fixture.alerts.slice(8)) assert.notEqual(decide(a).action, 'block');
   assert.equal(decide(fixture.alerts[14]).action, 'alert');
   assert.equal(decide(fixture.alerts[12]).action, 'alert');
-  assert.equal(decide(fixture.alerts[15]).action, 'record');
-  assert.equal(decide(fixture.alerts[9]).action, 'record');
+  assert.equal(decide(fixture.alerts[15]).action, 'alert');
+  assert.equal(decide(fixture.alerts[9]).action, 'alert');
+  assert.equal(decide(fixture.alerts[8]).action, 'alert');
+  assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[11]).action, 'alert');
+  assert.equal(decide(fixture.alerts[13]).action, 'alert');
   assert.equal(decide(fixture.alerts[18]).action, 'record');
   for (const a of [null, {}, { data: { url: 5 } }, { ...fixture.alerts[0], rule: {} }]) assert.notEqual(decide(a).action, 'block');
   assert.doesNotMatch(JSON.stringify(decide(fixture.alerts[0])), /jndi|ldap|https?:/iu);
