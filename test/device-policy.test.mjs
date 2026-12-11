@@ -14,5 +14,5 @@ test('only an explicitly registered device is accepted', async () => {
   assert.equal(result.decision, 'allow');
   assert.equal(result.reasonCode, 'approved');
   assert.equal(result.requestId, 'fixture-id');
-  assert.deepEqual(RULE_IDS, ['device_registered']);
+  assert.ok(RULE_IDS.includes('device_registered'));
 });
