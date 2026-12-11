@@ -13,7 +13,10 @@ test('training alerts distinguish repeated injection, ambiguity and ordinary eve
   assert.equal(decide(fixture.alerts[15]).action, 'alert');
   assert.equal(decide(fixture.alerts[17]).action, 'record');
   assert.equal(decide({ rule: { description: '주입처럼 보이는 표기가 관찰됐습니다.' }, data: {} }).action, 'alert');
-  assert.equal(decide(fixture.alerts[12]).action, 'record');
+  assert.equal(decide(fixture.alerts[9]).action, 'alert');
+  assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[12]).action, 'alert');
+  assert.equal(decide(fixture.alerts[13]).action, 'alert');
   assert.equal(decide(fixture.alerts[14]).action, 'alert');
   for (const url of ['/search?q=union%20select', '/search?q=%3Cscript%3E', '/file/..%2F..%2Fexample']) {
     assert.equal(decide({ rule: {}, data: { url } }).action, 'alert');

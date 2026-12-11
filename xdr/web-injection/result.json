@@ -58,15 +58,15 @@
     },
     {
       "alertId": "wi-10",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명시적 주입 신호 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "단일 주입 관련 표기 확인"
     },
     {
       "alertId": "wi-11",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명시적 주입 신호 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "단일 주입 관련 표기 확인"
     },
     {
       "alertId": "wi-12",
@@ -76,15 +76,15 @@
     },
     {
       "alertId": "wi-13",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명시적 주입 신호 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "단일 주입 관련 표기 확인"
     },
     {
       "alertId": "wi-14",
-      "action": "record",
-      "confidence": 0.2,
-      "reason": "명시적 주입 신호 없음"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "단일 주입 관련 표기 확인"
     },
     {
       "alertId": "wi-15",
@@ -161,7 +161,7 @@
   ],
   "counts": {
     "block": 8,
-    "alert": 5,
-    "record": 13
+    "alert": 9,
+    "record": 9
   }
 }

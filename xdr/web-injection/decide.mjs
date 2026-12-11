@@ -28,5 +28,9 @@ export function decide(alert) {
   if (pattern && mitre && ipv4 && Number.isInteger(alert.rule?.level) && alert.rule.level >= 8 && Number.isInteger(count) && count >= 5 && repeated)
     return result('block', 0.9, pattern[0]);
   if (payload || pattern || (!negated && /주입처럼 보이는|따옴표|이상한 검색|구분 문자|경로에 up/u.test(text))) return result('alert', 0.6, pattern?.[0] ?? '주입 의심 표기');
+  // A detector's weak indicator needs human review; it does not establish an attack.
+  if (mitre && Number.isInteger(alert.rule?.level) && alert.rule.level >= 5
+      && /(?:select|SQL|스크립트)(?:라는|\s|이|을|은)|요청 주소가 평소보다 깁/iu.test(text))
+    return result('alert', 0.5, '단일 주입 관련 표기 확인');
   return result('record', 0.2, '명시적 주입 신호 없음');
 }
