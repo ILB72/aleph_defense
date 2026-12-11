@@ -1,0 +1,8 @@
+{
+  "sources": ["https://attack.mitre.org/techniques/T1068/", "https://attack.mitre.org/techniques/T1078/"],
+  "patterns": [
+    {"name":"관리자 그룹 추가 정황","condition":"원격 추가 또는 여러 계정의 관리자 그룹 추가 등 복합 정황을 확인한다.","evidence":"ATT&CK T1078은 유효 계정의 악용을 설명한다."},
+    {"name":"낯선 관리자 명령 정황","condition":"권한 변경이나 다른 계정 사용을 동반한 관리자 명령을 확인한다.","evidence":"ATT&CK T1068은 취약점 악용에 의한 권한 상승을 설명한다."},
+    {"name":"시간 외 권한 사용 정황","condition":"평소와 다른 시각과 새로운 주소 등의 신호가 함께 있는지 확인한다.","evidence":"ATT&CK T1078은 악용된 유효 계정을 탐지할 때 비정상 사용 맥락을 다룬다."}
+  ]
+}
