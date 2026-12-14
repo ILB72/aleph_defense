@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import vm from 'node:vm';
 
 test('browser uses server session and bundle excludes Supabase keys', async () => {
-  const elements = Object.fromEntries(['login-form', 'login-email', 'login-password', 'logout', 'auth-status', 'login-submit', 'notes', 'editor', 'note-form', 'note-title', 'note-body', 'note-status', 'note-cancel']
+  const elements = Object.fromEntries(['login-form', 'login-email', 'login-password', 'logout', 'auth-status', 'login-submit', 'notes', 'editor', 'note-form', 'note-title', 'note-body', 'note-status', 'note-cancel', 'restore-tools', 'restore-id', 'restore-preview', 'restore-confirm', 'restore-status']
     .map(id => [id, { value: '', hidden: false, disabled: false, addEventListener(type, fn) { this[type] = fn; }, replaceChildren() {} }]));
   const output = await build({ entryPoints: ['src/auth-browser.mjs'], bundle: true, write: false, format: 'iife' });
   const source = output.outputFiles[0].text;

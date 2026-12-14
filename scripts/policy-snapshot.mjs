@@ -5,7 +5,7 @@ import config from '../aleph.config.json' with { type: 'json' };
 import { compareExercisePolicy, makeExerciseSnapshot, verifyExerciseSnapshot } from './policy-backup-simulation.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const snapshotPath = resolve(root, 'artifacts', 'step10-policy-backup.json');
+const snapshotPath = resolve(root, 'artifacts', 'step10-policy-backup-v2.json');
 
 export async function currentPolicyText() {
   const [decider, databasePolicy] = await Promise.all([

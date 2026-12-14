@@ -10,7 +10,7 @@ function supportedNoteRoute(request) {
   // Preserve the app's authenticated note creation route; list reads are not allowed.
   if (request.method === 'POST' && request.path === '/api/notes'
       && request.route === 'POST /api/notes') return true;
-  if (request.method === 'POST' && ['/api/notes/backup', '/api/notes/restore'].includes(request.path)
+  if (request.method === 'POST' && ['/api/notes/backup', '/api/notes/restore', '/api/notes/restore/preview'].includes(request.path)
       && request.route === 'POST ' + request.path) return true;
   if (!['GET', 'PUT', 'DELETE'].includes(request.method)) return false;
   const match = /^(\/api)?\/notes\/([^/]+)$/u.exec(request.path);

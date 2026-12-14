@@ -10,8 +10,7 @@ test('known note routes are restricted without trusting URL features or queries'
     assert.equal((await decide(request(method, '/api/notes/example', `${method} /api/notes/:id`))).decision, 'allow');
   }
   assert.equal((await decide(request('POST', '/api/notes', 'POST /api/notes'))).decision, 'allow');
-  for (const action of ['backup', 'restore']) {
-    const path = '/api/notes/' + action;
+  for (const path of ['/api/notes/backup', '/api/notes/restore', '/api/notes/restore/preview']) {
     assert.equal((await decide(request('POST', path, 'POST ' + path))).decision, 'allow');
   }
   for (const event of [

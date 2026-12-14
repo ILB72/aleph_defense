@@ -9,7 +9,9 @@ export default async function handler(request, response) {
   }
   if (!request.headers?.['content-type']?.toLowerCase().startsWith('application/json')
       || !request.body || typeof request.body !== 'object' || Array.isArray(request.body)
-      || Object.keys(request.body).some(key => key !== 'id')) {
+      || Object.keys(request.body).some(key => !['id', 'expectedCurrentHash'].includes(key))
+      || (Object.hasOwn(request.body, 'expectedCurrentHash') && request.body.expectedCurrentHash !== null
+        && (typeof request.body.expectedCurrentHash !== 'string' || !/^[a-f0-9]{64}$/u.test(request.body.expectedCurrentHash)))) {
     return response.status(400).json({ error: 'INVALID_REQUEST' });
   }
   try {
@@ -17,7 +19,8 @@ export default async function handler(request, response) {
     if (context.error) return response.status(context.error.status).json(context.error.body);
     if (!canManageNoteBackup(context.identity)) return response.status(403).json({ error: 'FORBIDDEN' });
     const service = createNoteBackupService(supabaseNoteBackupRepository(context.db));
-    const result = await service.restore({ id: request.body.id, ownerId: context.ownerId });
+    const result = await service.restore({ id: request.body.id, ownerId: context.ownerId,
+      ...(Object.hasOwn(request.body, 'expectedCurrentHash') ? { expectedCurrentHash: request.body.expectedCurrentHash } : {}) });
     return response.status(result.status).json(result.body);
   } catch {
     return response.status(503).json({ error: 'RESTORE_UNAVAILABLE' });

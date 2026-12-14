@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import backupHandler from '../api/notes/backup.js';
 import restoreHandler from '../api/notes/restore.js';
+import restorePreviewHandler from '../api/notes/restore/preview.js';
 import { canManageNoteBackup } from '../src/note-backup-context.mjs';
 
 function response() {
@@ -10,7 +11,7 @@ function response() {
 }
 
 test('backup and restore endpoints reject anonymous, CSRF and invalid requests', async () => {
-  for (const handler of [backupHandler, restoreHandler]) {
+  for (const handler of [backupHandler, restoreHandler, restorePreviewHandler]) {
     let res = response();
     await handler({ method: 'POST', headers: { 'content-type': 'application/json',
       origin: 'https://alephdefense.vercel.app', 'x-byteback-request': '1' },
@@ -40,7 +41,7 @@ test('only the verified B test identity can use the judge-only recovery flow', (
 });
 
 test('backup and restore accept only a note identifier in the request body', async () => {
-  for (const handler of [backupHandler, restoreHandler]) {
+  for (const handler of [backupHandler, restoreHandler, restorePreviewHandler]) {
     const res = response();
     await handler({ method: 'POST', headers: { 'content-type': 'application/json' },
       body: { id: '00000000-0000-4000-8000-000000000001', owner_id: 'forged' } }, res);

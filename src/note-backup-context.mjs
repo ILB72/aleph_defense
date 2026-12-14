@@ -34,13 +34,13 @@ export function supabaseNoteBackupRepository(db) {
       if (error) throw error;
     },
     async getBackup(id, ownerId) {
-      const { data, error } = await db.from('byteback_note_backups').select('note_id,owner_id,title,content,content_sha256')
+      const { data, error } = await db.from('byteback_note_backups').select('note_id,owner_id,title,content,content_sha256,created_at')
         .eq('note_id', id).eq('owner_id', ownerId).maybeSingle();
       if (error) throw error;
       return data;
     },
     async getNote(id) {
-      const { data, error } = await db.from('notes').select('id,owner_id').eq('id', id).maybeSingle();
+      const { data, error } = await db.from('notes').select('id,owner_id,title,content').eq('id', id).maybeSingle();
       if (error) throw error;
       return data;
     },

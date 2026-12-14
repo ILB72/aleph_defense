@@ -50,6 +50,13 @@
       </form>
       <p id="note-status" role="status" aria-live="polite"></p>
     </section>
+    <section class="auth" id="restore-tools" hidden aria-labelledby="restore-heading">
+      <h2 id="restore-heading">가상 메모 백업 복구</h2>
+      <label for="restore-id">복구할 메모 ID</label>
+      <input id="restore-id" inputmode="text" autocomplete="off">
+      <div><button id="restore-preview" type="button">복구 전 비교</button><button id="restore-confirm" type="button" disabled>확인하고 복구</button></div>
+      <p id="restore-status" role="status" aria-live="polite"></p>
+    </section>
     <ul id="notes" aria-live="polite"><li>로그인하면 가상 자료를 볼 수 있습니다.</li></ul>
   </main>
   <script type="module" src="/auth.bundle.js"></script>

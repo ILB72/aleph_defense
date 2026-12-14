@@ -1,0 +1,25 @@
+import { createNoteBackupService } from '../../../src/note-backup-service.mjs';
+import { canManageNoteBackup, createNoteBackupContext, supabaseNoteBackupRepository } from '../../../src/note-backup-context.mjs';
+
+export default async function handler(request, response) {
+  response.setHeader('Cache-Control', 'no-store');
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST');
+    return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  }
+  if (!request.headers?.['content-type']?.toLowerCase().startsWith('application/json')
+      || !request.body || typeof request.body !== 'object' || Array.isArray(request.body)
+      || Object.keys(request.body).some(key => key !== 'id')) {
+    return response.status(400).json({ error: 'INVALID_REQUEST' });
+  }
+  try {
+    const context = await createNoteBackupContext(request);
+    if (context.error) return response.status(context.error.status).json(context.error.body);
+    if (!canManageNoteBackup(context.identity)) return response.status(403).json({ error: 'FORBIDDEN' });
+    const service = createNoteBackupService(supabaseNoteBackupRepository(context.db));
+    const result = await service.preview({ id: request.body.id, ownerId: context.ownerId });
+    return response.status(result.status).json(result.body);
+  } catch {
+    return response.status(503).json({ error: 'RESTORE_UNAVAILABLE' });
+  }
+}

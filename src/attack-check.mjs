@@ -33,7 +33,7 @@ export async function runAttackChecks(config) {
       results.push({ attackId: check.attackId, expected: '인증되지 않은 요청을 HTTP 401 또는 403으로 거부', observed });
     }
     if (config.step >= 10) {
-      for (const path of ['/api/notes/backup', '/api/notes/restore']) {
+      for (const path of ['/api/notes/backup', '/api/notes/restore/preview', '/api/notes/restore']) {
         let observed;
         try {
           const response = await fetch(new URL(path, app), {
@@ -46,7 +46,9 @@ export async function runAttackChecks(config) {
         } catch {
           observed = '요청 실패: 응답을 확인할 수 없음';
         }
-        results.push({ attackId: path.endsWith('/backup') ? 'anonymous_note_backup' : 'anonymous_note_restore',
+        const id = path.endsWith('/backup') ? 'anonymous_note_backup'
+          : path.endsWith('/preview') ? 'anonymous_note_restore_preview' : 'anonymous_note_restore';
+        results.push({ attackId: id,
           expected: '비로그인 복구 작업을 HTTP 401 또는 403으로 거부', observed });
       }
     }

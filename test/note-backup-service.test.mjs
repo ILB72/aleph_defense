@@ -14,7 +14,7 @@ function fixture() {
     notes, backups, audit,
     service: createNoteBackupService({
       getOwnedNote: async (noteId, ownerId) => notes.get(noteId)?.owner_id === ownerId ? { ...notes.get(noteId) } : null,
-      saveBackup: async row => backups.set(row.note_id + ':' + row.owner_id, { ...row }),
+    saveBackup: async row => backups.set(row.note_id + ':' + row.owner_id, { ...row, created_at: '2026-12-14T00:00:00.000Z' }),
       getBackup: async (noteId, ownerId) => backups.get(noteId + ':' + ownerId) ?? null,
       getNote: async noteId => notes.get(noteId) ?? null,
       updateOwnedNote: async (noteId, ownerId, row) => {
@@ -74,4 +74,49 @@ test('snapshot integrity covers note ID, owner, title and content', () => {
     { ...note, title: 'changed' },
     { ...note, content: 'changed' },
   ]) assert.notEqual(noteSnapshotDigest(changed), digest);
+});
+
+test('preview verifies the backup and shows versions and change fields without note contents', async () => {
+  const f = fixture();
+  await f.service.backup({ id, ownerId: ownerB });
+  f.notes.get(id).content = 'modified';
+  const preview = await f.service.preview({ id, ownerId: ownerB });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.id, id);
+  assert.equal(preview.body.backupVersion, '2026-12-14T00:00:00.000Z');
+  assert.deepEqual(preview.body.changedFields, ['body']);
+  assert.notEqual(preview.body.backupHash, preview.body.currentHash);
+  assert.doesNotMatch(JSON.stringify(preview), /training|modified/u);
+  const before = f.notes.get(id).content;
+  const rejected = await f.service.restore({ id, ownerId: ownerB, expectedCurrentHash: '0'.repeat(64) });
+  assert.equal(rejected.status, 409);
+  assert.equal(f.notes.get(id).content, before);
+});
+
+test('preview and restore stop before mutation when a private backup is tampered', async () => {
+  const f = fixture();
+  await f.service.backup({ id, ownerId: ownerB });
+  f.notes.delete(id);
+  f.backups.get(id + ':' + ownerB).content = 'tampered';
+  assert.equal((await f.service.preview({ id, ownerId: ownerB })).status, 409);
+  assert.equal((await f.service.restore({ id, ownerId: ownerB })).status, 409);
+  assert.equal(f.notes.has(id), false);
+});
+
+test('restore of a deleted note requires a deletion preview and preserves the other rows', async () => {
+  const f = fixture();
+  await f.service.backup({ id, ownerId: ownerB });
+  const other = { id: '00000000-0000-4000-8000-000000000002', owner_id: ownerA, title: 'other', content: 'other' };
+  f.notes.set(other.id, other);
+  f.notes.delete(id);
+  const preview = await f.service.preview({ id, ownerId: ownerB });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.currentHash, null);
+  assert.deepEqual(preview.body.changedFields, ['note']);
+  assert.deepEqual(await f.service.restore({ id, ownerId: ownerB, expectedCurrentHash: null }),
+    { status: 200, body: { id } });
+  assert.equal(f.notes.get(id).owner_id, ownerB);
+  assert.equal(f.notes.get(id).content, 'training');
+  assert.deepEqual(f.notes.get(other.id), other);
+  assert.deepEqual(f.audit.map(event => event.action), ['backup_created', 'restore_succeeded']);
 });
