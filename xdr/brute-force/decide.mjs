@@ -167,7 +167,9 @@ export function decide(alert) {
   if (loginFailure && sameAccount && boundedWindow && repeatedFailures) {
     return result(0.55, PATTERNS.repeated.name);
   }
-  if (loginFailure && sameSource && repeatedFailures && (sameAccount || multiAccount)) {
+  // T1110 plus one observed source and repeated failures is an ambiguous
+  // authentication signal even when the short description omits the word login.
+  if (hasT1110 && sameSource && repeatedFailures) {
     return result(0.55, multiAccount ? PATTERNS.spray.name : PATTERNS.repeated.name);
   }
   return result(0.2, '해당 패턴 없음');

@@ -126,7 +126,7 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.')).action, 'alert');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.', { accounts: ['user01', 'user02'] })).action, 'alert');
   assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'alert');
-  assert.equal(decide(make('한 주소에서 실패 8건이 있고 간격은 고르지 않습니다.')).action, 'record');
+  assert.equal(decide(make('한 주소에서 실패 8건이 있고 간격은 고르지 않습니다.')).action, 'alert');
   assert.equal(decide(make('한 주소에서 파일 처리 실패 8건이 있습니다.', {}, [])).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.')).action, 'record');
   assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.')).action, 'record');
