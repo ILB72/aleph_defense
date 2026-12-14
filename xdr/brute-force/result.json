@@ -18,7 +18,7 @@
       "alertId": "bf-03",
       "action": "block",
       "confidence": 0.9,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "reason": "여러 계정을 대상으로 한 패스워드 스프레이 의심"
     },
     {
       "alertId": "bf-04",
@@ -29,7 +29,7 @@
     {
       "alertId": "bf-05",
       "action": "block",
-      "confidence": 0.86,
+      "confidence": 0.9,
       "reason": "같은 주소의 여러 계정 대상 일정 간격 로그인 실패"
     },
     {
@@ -47,7 +47,7 @@
     {
       "alertId": "bf-08",
       "action": "block",
-      "confidence": 0.86,
+      "confidence": 0.9,
       "reason": "같은 주소와 계정의 연속 로그인 실패"
     },
     {
@@ -58,8 +58,8 @@
     },
     {
       "alertId": "bf-10",
-      "action": "alert",
-      "confidence": 0.55,
+      "action": "block",
+      "confidence": 0.9,
       "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
     },
     {
@@ -172,8 +172,8 @@
     }
   ],
   "counts": {
-    "block": 9,
-    "alert": 6,
+    "block": 10,
+    "alert": 5,
     "record": 13
   }
 }

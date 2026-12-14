@@ -62,12 +62,19 @@ test('distinguishes login guessing from password-change failures and unbounded c
   assert.equal(decide(make('로그인 실패 90건이 있고 성공은 없습니다.', 90)).action, 'alert');
   assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'block');
   assert.equal(decide(make('같은 주소와 같은 계정에서 로그인 실패 70건이 이어졌습니다.', 70)).action, 'block');
-  assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 19, 11)).action, 'alert');
+  assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 19, 11)).action, 'block');
   assert.equal(decide(make('같은 주소가 여러 계정에 불규칙한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'alert');
   assert.equal(decide(make('같은 주소와 같은 계정에서 로그인 실패 70건이 있었습니다.', 70)).action, 'alert');
-  assert.equal(decide(make('5분 동안 로그인 실패 20건입니다.', 20)).action, 'block');
-  assert.equal(decide(make('6분 동안 로그인 실패 20건입니다.', 20)).action, 'alert');
-  assert.equal(decide(make('5분 동안 로그인 실패 19건입니다.', 19)).action, 'alert');
+  assert.equal(decide(make('2분 안에 로그인 실패 4건입니다.', 4)).action, 'alert');
+  assert.equal(decide(make('10분 동안 한 계정의 로그인 실패가 5건입니다.', 5, 6)).action, 'alert');
+  assert.equal(decide(make('2분 안에 로그인 실패 1건입니다.', 1)).action, 'record');
+  assert.equal(decide(make('2분 안에 로그인 실패 4건입니다.', 5)).action, 'alert');
+  assert.equal(decide({ ...make('로그인 실패 90건이 있고 성공은 없습니다.', 90, 12),
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 90 } }).action, 'block');
+  assert.equal(decide({ rule: { level: 12, description: '로그인 실패 90건이 있고 성공은 없습니다.', mitre: [] },
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 90 } }).action, 'alert');
+  assert.equal(decide({ rule: { level: 12, description: '로그인 실패 90건이 있고 성공은 없습니다.', mitre: ['T1110'] },
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 89 } }).action, 'alert');
   assert.equal(decide(make('2분 동안 비밀번호 변경 화면에서 현재 비밀번호 실패가 50건입니다.', 50)).action, 'record');
 });
 
