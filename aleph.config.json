@@ -1,5 +1,5 @@
 {
-  "step": 11,
+  "step": 12,
   "repoUrl": "https://github.com/ILB72/aleph_defense",
   "publicAppUrl": "https://alephdefense.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -9,7 +9,7 @@
     "audience": "authenticated",
     "jwksUrl": "https://tqjhovemydjqdgnrtolo.supabase.co/auth/v1/.well-known/jwks.json"
   },
-  "allowedRoutes": ["POST /api/notes", "POST /api/notes/backup", "POST /api/notes/restore", "POST /api/notes/restore/preview", "GET /api/notes/:id", "PUT /api/notes/:id", "DELETE /api/notes/:id", "GET /api/device/status", "POST /api/device/register/options", "POST /api/device/register/verify", "POST /api/device/challenge"],
+  "allowedRoutes": ["POST /api/notes", "POST /api/notes/backup", "POST /api/notes/restore", "POST /api/notes/restore/preview", "GET /api/notes/:id", "PUT /api/notes/:id", "DELETE /api/notes/:id", "GET /api/device/status", "POST /api/device/register/options", "POST /api/device/register/verify", "POST /api/device/challenge", "GET /api/operations"],
   "originalApiUrl": "https://tqjhovemydjqdgnrtolo.supabase.co/rest/v1/notes",
   "restoreRoute": "POST /api/notes/restore"
 }

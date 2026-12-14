@@ -1,5 +1,5 @@
 -- 11단계 기기 공개키·승인 상태와 일회용 WebAuthn challenge 저장소.
--- 실행 전 Aside에서 기존 객체·권한을 검토하세요. 이 파일은 아직 실행하지 않았습니다.
+-- 2026-12-14 기준 Aside 검토 후 적용된 설정의 재현 문서입니다. 운영 DB에 재실행하지 마세요.
 begin;
 
 create table if not exists public.byteback_devices (
@@ -48,4 +48,4 @@ commit;
 -- UPDATE public.byteback_devices
 -- SET status = 'approved', approved_at = now()
 -- WHERE id = '<device-uuid>'::uuid AND owner_id = '<owner-uuid>'::uuid AND status = 'pending';
--- 갱신 행이 정확히 1개인지 확인하고, 이 파일 자체는 테이블 설정 제안이며 아직 실행하지 않았습니다.
+-- 갱신 행이 정확히 1개인지 확인하세요. 승인 SQL은 적용된 기본 테이블 설정과 별도입니다.

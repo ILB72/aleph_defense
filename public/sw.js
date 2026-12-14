@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aleph-public-shell-v1';
+const CACHE_NAME = 'aleph-public-shell-v2';
 const SHELL_URLS = [
   '/',
   '/manifest.webmanifest',

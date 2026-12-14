@@ -18,6 +18,10 @@ const restoreId = document.querySelector('#restore-id');
 const restorePreviewButton = document.querySelector('#restore-preview');
 const restoreConfirmButton = document.querySelector('#restore-confirm');
 const restoreStatus = document.querySelector('#restore-status');
+const operationsTools = document.querySelector('#operations-tools');
+const operationsButton = document.querySelector('#operations-refresh');
+const operationsStatus = document.querySelector('#operations-status');
+const operationsSummary = document.querySelector('#operations-summary');
 const installButton = document.querySelector('#install-app');
 const installStatus = document.querySelector('#install-status');
 const deviceTools = document.querySelector('#device-tools');
@@ -111,6 +115,7 @@ async function loadNotes(current) {
     if (current !== revision) return;
     editor.hidden = false;
     restoreTools.hidden = false;
+    operationsTools.hidden = false;
     deviceStatus.textContent = '서버가 이 인증 수단의 서명을 확인했습니다. 보호 자료를 표시합니다.';
     list.replaceChildren(...data.map(note => {
       const item = document.createElement('li');
@@ -150,6 +155,7 @@ async function loadNotes(current) {
     if (current === revision) {
       editor.hidden = true;
       restoreTools.hidden = true;
+      operationsTools.hidden = true;
       message('승인된 기기 서명을 확인하지 못해 보호 자료를 표시하지 않았습니다.');
       deviceStatus.textContent = '승인된 인증 수단으로 확인되지 않았습니다. 자료 접근을 거부했습니다.';
     }
@@ -172,6 +178,7 @@ async function refreshDeviceStatus(current = revision) {
     } else {
       editor.hidden = true;
       restoreTools.hidden = true;
+      operationsTools.hidden = true;
       message('서버에서 승인된 기기를 확인하기 전에는 보호 자료를 표시하지 않습니다.');
       if (pending > 0) {
         deviceStatus.textContent = '승인 요청이 대기 중입니다. 승인 상태를 다시 확인하세요. 앱 설치는 승인이 아닙니다.';
@@ -184,6 +191,7 @@ async function refreshDeviceStatus(current = revision) {
     if (current !== revision) return;
     editor.hidden = true;
     restoreTools.hidden = true;
+    operationsTools.hidden = true;
     message('서버의 기기 승인 상태를 확인하지 못해 보호 자료를 표시하지 않았습니다.');
     deviceStatus.textContent = '승인 상태를 확인하지 못했습니다. 자료 접근을 거부했습니다.';
   }
@@ -194,6 +202,7 @@ function updateSession(active) {
   const current = ++revision;
   editor.hidden = true;
   restoreTools.hidden = true;
+  operationsTools.hidden = true;
   deviceTools.hidden = !signedIn;
   form.hidden = signedIn;
   logout.hidden = !signedIn;
@@ -206,6 +215,8 @@ function updateSession(active) {
     clearRestorePreview();
     deviceRegisterButton.hidden = true;
     deviceStatus.textContent = '기기 승인 상태: 서버 확인 전입니다. 앱 설치는 승인을 의미하지 않습니다.';
+    operationsSummary.replaceChildren();
+    operationsStatus.textContent = '실제 서버 조회 전입니다.';
     message('로그인하면 가상 자료를 볼 수 있습니다.');
   }
 }
@@ -225,6 +236,35 @@ deviceRegisterButton.addEventListener('click', async () => {
 });
 
 deviceRefreshButton.addEventListener('click', () => { void refreshDeviceStatus(); });
+
+operationsButton.addEventListener('click', async () => {
+  operationsButton.disabled = true;
+  operationsStatus.textContent = '서버 기록을 확인하는 중입니다. 보안 인증 수단의 확인이 필요합니다.';
+  try {
+    const response = await defaultDeviceBrowser.request('/api/operations', { cache: 'no-store' });
+    if (!response.ok) throw new Error('operations_denied');
+    const report = await response.json();
+    const requestId = response.headers.get('x-vercel-id') ?? '응답 헤더에서 제공되지 않음';
+    const responseDate = response.headers.get('date');
+    operationsSummary.replaceChildren();
+    const add = text => { const item = document.createElement('li'); item.textContent = text; operationsSummary.append(item); };
+    add('판정 규칙 (학생 판정기 코드):');
+    for (const rule of report.decisionRules) add(`${rule.id}: ${rule.description}`);
+    add('운영 탐지 사건: 미연결 (실제 사건 0건이라는 뜻이 아님)');
+    add(`기기 상태(DB): 승인 ${report.revocation.counts.approved} · 대기 ${report.revocation.counts.pending} · 폐기 ${report.revocation.counts.revoked}`);
+    add(`현재 복구용 백업 스냅샷: ${report.restoreVersions.count}건 · 본문은 표시하지 않음`);
+    for (const version of report.restoreVersions.items) {
+      add(`백업 스냅샷 · ${version.savedAt ?? '시각 확인 불가'}`);
+    }
+    add(`요약 생성 시각(UTC): ${report.generatedAt}`);
+    add(`요청 ID (Vercel): ${requestId}`);
+    add(`응답 시각(서버 Date 헤더): ${responseDate ? new Date(responseDate).toISOString() : '제공되지 않음'}`);
+    add('운영 엔진의 사건 전달과 자동 회수는 연결되지 않았습니다.');
+    operationsStatus.textContent = '인증된 서버 조회 결과를 표시했습니다.';
+  } catch {
+    operationsStatus.textContent = '조회가 거부됐거나 서버 기록을 읽을 수 없습니다. 결과를 성공으로 기록하지 마세요.';
+  } finally { operationsButton.disabled = false; }
+});
 
 async function checkSession() {
   try { const response = await fetch('/api/session', { cache: 'no-store' }); updateSession(response.ok); }

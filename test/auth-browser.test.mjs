@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 import { TextEncoder } from 'node:util';
 
 test('browser uses server session and bundle excludes Supabase keys', async () => {
-  const elements = Object.fromEntries(['login-form', 'login-email', 'login-password', 'logout', 'auth-status', 'login-submit', 'notes', 'editor', 'note-form', 'note-title', 'note-body', 'note-status', 'note-cancel', 'restore-tools', 'restore-id', 'restore-preview', 'restore-confirm', 'restore-status', 'install-app', 'install-status', 'device-tools', 'device-approval-status', 'device-register', 'device-refresh']
+  const elements = Object.fromEntries(['login-form', 'login-email', 'login-password', 'logout', 'auth-status', 'login-submit', 'notes', 'editor', 'note-form', 'note-title', 'note-body', 'note-status', 'note-cancel', 'restore-tools', 'restore-id', 'restore-preview', 'restore-confirm', 'restore-status', 'operations-tools', 'operations-refresh', 'operations-status', 'operations-summary', 'install-app', 'install-status', 'device-tools', 'device-approval-status', 'device-register', 'device-refresh']
     .map(id => [id, { value: '', textContent: '', hidden: id === 'install-app', disabled: false, addEventListener(type, fn) { this[type] = fn; }, replaceChildren() {} }]));
   const output = await build({ entryPoints: ['src/auth-browser.mjs'], bundle: true, write: false, format: 'iife' });
   const source = output.outputFiles[0].text;

@@ -170,6 +170,13 @@ test('step 3 check reports actual status for anonymous and malformed-token reque
     assert.deepEqual(requests.slice(-4, -1).map(request => request.options.method), ['GET', 'POST', 'POST']);
     assert.ok(requests.slice(-3, -1).every(request => request.options.headers.Origin === 'https://example.vercel.app'));
     assert.doesNotMatch(JSON.stringify(step11), /0{64}|untrusted body/u);
+    requests.length = 0;
+    const step12 = await runAttackChecks({ ...config, step: 12, publicAppUrl: 'https://example.vercel.app' });
+    assert.equal(step12.length, 11);
+    assert.equal(step12.at(-2).attackId, 'anonymous_operations_report');
+    assert.equal(requests.at(-2).path, '/api/operations');
+    assert.equal(requests.at(-2).options.method, 'GET');
+    assert.match(step12.at(-2).observed, /HTTP 401/u);
     await assert.rejects(() => runAttackChecks({ ...config, step: 5, publicAppUrl: 'https://example.vercel.app',
       originalApiUrl: `${config.originalApiUrl}?select=*` }));
     assert.doesNotMatch(JSON.stringify(checks), /untrusted body/u);

@@ -28,7 +28,7 @@ export function canonicalDeviceTarget(method, target) {
   const path = url.pathname;
   const allowed = (method === 'POST' && ['/api/notes', '/api/notes/backup', '/api/notes/restore', '/api/notes/restore/preview'].includes(path))
     || (['GET', 'PUT', 'DELETE'].includes(method) && /^\/api\/notes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(path))
-    || (method === 'GET' && path === '/api/notes');
+    || (method === 'GET' && ['/api/notes', '/api/operations'].includes(path));
   if (!allowed || [...url.searchParams.keys()].some(key => key !== 'noteId')) return null;
   if (url.searchParams.has('noteId') && path !== '/api/notes') return null;
   const queryId = url.searchParams.get('noteId');
