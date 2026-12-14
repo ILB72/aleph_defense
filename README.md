@@ -38,7 +38,7 @@
 
 승인된 인증기는 각 메모·백업·복구 요청마다 5분짜리 일회성 WebAuthn challenge에 서명합니다. 서버는 인증기 공개 키로 assertion을 검증하고, 로그인 세션·HTTP 메서드·정규 경로·정규 JSON 본문의 SHA-256에 challenge를 묶습니다. challenge 소비와 인증기 counter 갱신은 공유 Supabase 저장소에서 확인합니다. unsigned 요청, 경로·본문 변조, 만료·재사용 challenge, 폐기된 인증기는 거부합니다. 미사용 challenge는 다음 등록 또는 요청 challenge 발급 시 만료된 행만 정리합니다. 그런 활동이 없으면 만료 행이 즉시 삭제된다고 보장하지 않습니다.
 
-테이블 적용 전 [기기 승인 테이블 SQL](supabase/device-approval.sql)을 Aside에서 검토해 적용해야 합니다. SQL은 `byteback_devices`와 `byteback_device_challenges`만 만들고 RLS를 켜며 공개 역할 권한을 회수하고 서버 `service_role`에 필요한 권한만 부여합니다. 이 SQL은 아직 실행하지 않았습니다. 서버에는 기존 Vercel 환경변수 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`가 필요하며 브라우저에는 Supabase 키를 넣지 않습니다. 로그인한 사용자는 **이 기기 승인 요청**을 누르고, 관리자가 DB에서 승인한 뒤 **승인 상태 다시 확인**을 누릅니다.
+테이블 설정은 [기기 승인 테이블 SQL](supabase/device-approval.sql)로 적용했습니다. 이 SQL은 `byteback_devices`와 `byteback_device_challenges`만 만들고 RLS를 켭니다. 읽기 전용 권한 확인에서 `anon`·`authenticated`의 테이블 접근은 거부, `service_role`의 기기 조회·등록·카운터 갱신과 challenge 조회·등록·삭제는 허용됨을 확인했습니다. `service_role`은 승인 상태나 공개 키를 갱신할 수 없고, 두 테이블에는 `auth.users` 외래 키가 없습니다. 다른 테이블과 메모 데이터는 변경하지 않았습니다. 서버에는 기존 Vercel 환경변수 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`가 필요하며 브라우저에는 Supabase 키를 넣지 않습니다. 로그인한 사용자는 **이 기기 승인 요청**을 누르고, 관리자가 DB에서 승인한 뒤 **승인 상태 다시 확인**을 누릅니다.
 
 현재 자료실 서버 함수는 자체 WebAuthn 검증으로 보호 자료를 제한하지만, 공식 ALEPH 판정기 계약(`deviceRegistered`)과 이 사용자 등록·승인 저장소 간의 엔진 전달 계약은 확인되지 않았습니다. 따라서 이것은 사이트 API의 검증 구현이지 운영 ZTNA 엔진 연동이나 실제 기기 등록·승인 증명이 아닙니다. 원래 판정기의 요청 허용·거부 동작은 그대로 두었습니다. `node --test`에는 unsigned·경로/본문 변조·challenge 재사용·폐기된 기기의 모의 거부 시험이 포함됩니다. 실제 계정·기기/인증기·배포 시험 및 11단계 심판 제출은 아직 미실시입니다. 모의 확인은 `node --test`, 로컬 정적 파일 빌드는 `npm run build -- --local`입니다. 기기 SQL 적용, 실제 Vercel 환경변수와 배포 이후에 시험해야 합니다.
 

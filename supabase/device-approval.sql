@@ -38,7 +38,8 @@ alter table public.byteback_devices enable row level security;
 alter table public.byteback_device_challenges enable row level security;
 revoke all privileges on table public.byteback_devices from public, anon, authenticated;
 revoke all privileges on table public.byteback_device_challenges from public, anon, authenticated;
-grant select, insert, update on table public.byteback_devices to service_role;
+grant select, insert on table public.byteback_devices to service_role;
+grant update (counter) on table public.byteback_devices to service_role;
 grant select, insert, delete on table public.byteback_device_challenges to service_role;
 
 commit;
