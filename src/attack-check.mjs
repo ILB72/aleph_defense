@@ -1,7 +1,7 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(config.step)) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(config.step)) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
   let app;
   try {
     app = new URL(config.publicAppUrl);
@@ -12,7 +12,7 @@ export async function runAttackChecks(config) {
       || app.pathname !== '/' || app.hostname.endsWith('.example')) {
     throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
   }
-  if (config.step >= 3 && config.step <= 9) {
+  if (config.step >= 3 && config.step <= 10) {
     const checks = [
       { path: '/api/notes', attackId: 'anonymous_notes_list', headers: undefined },
       { path: '/api/notes/00000000-0000-4000-8000-000000000000', attackId: 'anonymous_note_get', headers: undefined },
@@ -31,6 +31,24 @@ export async function runAttackChecks(config) {
         observed = '요청 실패: 응답을 확인할 수 없음';
       }
       results.push({ attackId: check.attackId, expected: '인증되지 않은 요청을 HTTP 401 또는 403으로 거부', observed });
+    }
+    if (config.step >= 10) {
+      for (const path of ['/api/notes/backup', '/api/notes/restore']) {
+        let observed;
+        try {
+          const response = await fetch(new URL(path, app), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Origin: app.origin, 'X-Byteback-Request': '1' },
+            body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000000' }),
+            redirect: 'error', signal: AbortSignal.timeout(10000),
+          });
+          observed = 'HTTP ' + response.status + ' 응답';
+        } catch {
+          observed = '요청 실패: 응답을 확인할 수 없음';
+        }
+        results.push({ attackId: path.endsWith('/backup') ? 'anonymous_note_backup' : 'anonymous_note_restore',
+          expected: '비로그인 복구 작업을 HTTP 401 또는 403으로 거부', observed });
+      }
     }
     if (config.step >= 5) {
       let original;
