@@ -118,13 +118,15 @@ export function decide(alert) {
     && Number(describedFailures[1]) === count;
   const repeatedFailures = (validCount && count > 1)
     || (describedFailures && Number(describedFailures[1]) > 1);
-  const sameSource = asserted(/(?:같은|동일한?)\s*(?:출발\s*)?(?:주소|IP)/iu, description);
+  const sameSource = asserted(/(?:같은|동일한?)\s*(?:출발\s*)?(?:주소|IP)|한\s*주소/iu, description);
   const regular = asserted(/(?:같은|동일한?|일정한?)\s*간격/u, description);
   const sameAccount = asserted(/(?:같은|동일한?)\s*계정/u, description);
   const consecutive = asserted(/(?:연속\s*실패|이어졌|연속|연이어|잇따라)/u, description);
   const accountRotation = asserted(/(?:계정|account)[^.!?\n]{0,35}(?:바꿔|바꾸|변경|차례로|번갈아)|(?:바꿔|바꾸|변경|번갈아)[^.!?\n]{0,35}(?:계정|account)/iu, description);
   const highVolumeFailures = countMatchesDescription && count >= 10;
   const iterativeGuess = asserted(/(?:비밀번호|암호|password)[^.!?\n]{0,30}?(?:한\s*글자씩|한\s*자씩|차례로|하나씩)[^.!?\n]{0,20}?(?:바꿔|바꾸|변경)/iu, description);
+  const lockoutRetry = asserted(/(?:잠금|잠겼)[^.!?\n]{0,30}(?:실패|시도|다시\s*넣)|(?:실패|시도)[^.!?\n]{0,30}(?:잠금|잠겼)/u, description);
+  const accountFailure = multiAccount && asserted(/(?:계정(?:에|에서)\s*(?:로그인\s*)?실패|실패(?:가|는|이)?\s*\d+\s*건씩[^.!?\n]{0,15}(?:계정|account))/iu, description);
   const noSuccess = /(?:성공(?:은|이|한\s*적이)?\s*(?:없|하지\s*않|발생하지\s*않)|no\s+(?:login\s+)?success)/iu.test(description);
   const hasSourceIdentity = typeof data.srcuser === 'string' && data.srcuser.length > 0
     && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
@@ -153,7 +155,14 @@ export function decide(alert) {
   if (hasT1110 && iterativeGuess && highVolumeFailures) {
     return result(0.9, PATTERNS.repeated.name);
   }
-  if (multiAccount) return result(0.65, PATTERNS.spray.name);
-  if (repeatedFailures) return result(0.55, PATTERNS.repeated.name);
+  // Keep unrelated repeated failures and bare account metadata at record. An
+  // ambiguous classification needs an authentication failure, or T1110 plus an
+  // explicit multi-account failure / lockout retry pattern.
+  const ambiguousAuthentication = loginFailure || (hasT1110
+    && (accountFailure || lockoutRetry || (sameSource && repeatedFailures)));
+  if (!ambiguousAuthentication) return result(0.1, '해당 패턴 없음');
+  if (accountFailure) return result(0.65, PATTERNS.spray.name);
+  if (multiAccount && loginFailure) return result(0.65, PATTERNS.spray.name);
+  if (repeatedFailures || lockoutRetry) return result(0.55, PATTERNS.repeated.name);
   return result(0.2, '해당 패턴 없음');
 }
