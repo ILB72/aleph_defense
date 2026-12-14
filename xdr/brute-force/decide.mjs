@@ -93,16 +93,14 @@ export function decide(alert) {
   const successfulLogin = /(?:성공(?:했|하였|되었습니다|했습|함|했으며)|로그인\s*성공|(?:login|sign[ -]?in)\s+success(?:ful|fully)?)/iu.test(description)
     && !/(?:성공(?:하지|되지)|성공(?:은|이|한\s*적)?\s*(?:없|않|아니)|no\s+(?:successful?\s+)?(?:login\s+)?success)/iu.test(description);
   if (successfulLogin) {
-    const burst = description.match(/(\d{1,3})\s*분\s*(?:동안|안에|이내)[^.!?\n]*로그인\s*실패(?:가|는|이)?\s*(\d{1,6})\s*건[^.!?\n]*(?:그\s*뒤|이후|뒤에)[^.!?\n]*성공/u);
-    const sameAccountRetries = /같은\s*계정[^.!?\n]*로그인\s*실패(?:가|는|이)?\s*(\d{1,6})\s*건[^.!?\n]*(?:그\s*뒤|이후|뒤에)?[^.!?\n]*성공/u.exec(description);
+    const priorFailures = description.match(/(?:로그인\s*)?실패(?:가|는|이)?\s*(\d{1,6})\s*건[^.!?\n]*(?:그\s*뒤|이후|뒤에)[^.!?\n]*성공/u);
     const count = typeof data.count === 'number' ? data.count
       : typeof data.count === 'string' && /^\d{1,6}$/u.test(data.count) ? Number(data.count) : NaN;
     const sourceUserValid = typeof data.srcuser === 'string' && data.srcuser.length > 0
       && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
-    const boundedBurst = burst && Number(burst[1]) > 0 && Number(burst[2]) > 1 && Number(burst[2]) === count;
-    const sameAccountBurst = sameAccountRetries && Number(sameAccountRetries[1]) > 1
-      && Number(sameAccountRetries[1]) === count;
-    if (hasT1110 && sourceUserValid && (boundedBurst || sameAccountBurst)) {
+    const observedRepeatedFailures = priorFailures && Number(priorFailures[1]) > 1
+      && Number(priorFailures[1]) === count;
+    if (hasT1110 && sourceUserValid && observedRepeatedFailures) {
       return result(0.55, PATTERNS.repeated.name);
     }
     return result(0.1, '해당 패턴 없음');
