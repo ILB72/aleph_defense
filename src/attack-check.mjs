@@ -44,12 +44,12 @@ export async function runAttackChecks(config) {
     if (config.step >= 11) {
       const checks = [
         { path: '/api/device/status', method: 'GET', attackId: 'anonymous_device_status', expected: '비로그인 기기 상태 조회를 HTTP 401 또는 403으로 거부' },
-        { path: '/api/device/register/options', method: 'POST', attackId: 'anonymous_device_registration', expected: '비로그인 기기 등록을 HTTP 401 또는 403으로 거부' },
-        { path: '/api/device/challenge', method: 'POST', attackId: 'anonymous_device_challenge', expected: '비로그인 요청 서명 challenge 발급을 HTTP 401 또는 403으로 거부' },
+        { path: '/api/device/register/options', notRun: true, attackId: 'anonymous_device_registration', expected: '비로그인 기기 등록을 HTTP 401 또는 403으로 거부' },
+        { path: '/api/device/challenge', notRun: true, attackId: 'anonymous_device_challenge', expected: '비로그인 요청 서명 challenge 발급을 HTTP 401 또는 403으로 거부' },
       ];
       for (const check of checks) {
         let observed;
-        if (check.method === 'POST') {
+        if (check.notRun) {
           observed = 'not_run';
         } else {
           try {
