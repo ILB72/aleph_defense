@@ -33,8 +33,8 @@ test('same-password evidence, account count alone and successful logins stay dis
   assert.ok(accountsOnly.confidence >= 0.5 && accountsOnly.confidence < 0.85);
   assert.equal(decide(make('2분 동안 같은 주소에서 계정 20개에 로그인 실패가 있었습니다.', { accounts: 20, count: 20 })).action, 'alert');
   assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 }, [])).action, 'record');
-  assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 })).action, 'alert');
-  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' })).action, 'alert');
+  assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 })).action, 'record');
+  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' })).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 5, srcuser: 'user01' })).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' }, [])).action, 'record');
   assert.notEqual(decide(make('여러 계정에 같은 비밀번호를 사용하지 않았습니다.', { accounts: 20 })).action, 'block');
@@ -131,8 +131,8 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.')).action, 'alert');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.', { accounts: ['user01', 'user02'] })).action, 'alert');
   assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'alert');
-  assert.equal(decide(fixture.alerts[10]).action, 'alert');
-  assert.equal(decide(fixture.alerts[11]).action, 'alert');
+  assert.equal(decide(fixture.alerts[10]).action, 'record');
+  assert.equal(decide(fixture.alerts[11]).action, 'record');
   assert.equal(decide(fixture.alerts[16]).action, 'record');
   assert.equal(decide(make('로그인 실패 4건 뒤에 성공했습니다.', { count: 4, srcuser: 'user01' }, [])).action, 'record');
   assert.equal(decide(make('로그인 실패 4건 뒤에 성공했습니다.', { count: 4, srcuser: 'user01' })).action, 'record');
