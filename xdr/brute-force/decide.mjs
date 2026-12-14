@@ -127,6 +127,7 @@ export function decide(alert) {
   const iterativeGuess = asserted(/(?:비밀번호|암호|password)[^.!?\n]{0,30}?(?:한\s*글자씩|한\s*자씩|차례로|하나씩)[^.!?\n]{0,20}?(?:바꿔|바꾸|변경)/iu, description);
   const lockoutRetry = asserted(/(?:잠금|잠겼)[^.!?\n]{0,30}(?:실패|시도|다시\s*넣)|(?:실패|시도)[^.!?\n]{0,30}(?:잠금|잠겼)/u, description);
   const accountFailure = multiAccount && asserted(/(?:계정(?:에|에서)\s*(?:로그인\s*)?실패|실패(?:가|는|이)?\s*\d+\s*건씩[^.!?\n]{0,15}(?:계정|account))/iu, description);
+  const unusualSource = asserted(/(?:평소와\s*다른|비정상(?:적인)?|새로운|unusual|unexpected)[^.!?\n]{0,30}(?:주소|IP|location|source)/iu, description);
   const noSuccess = /(?:성공(?:은|이|한\s*적이)?\s*(?:없|하지\s*않|발생하지\s*않)|no\s+(?:login\s+)?success)/iu.test(description);
   const hasSourceIdentity = typeof data.srcuser === 'string' && data.srcuser.length > 0
     && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
@@ -162,7 +163,9 @@ export function decide(alert) {
     && (accountFailure || lockoutRetry || (sameSource && repeatedFailures)));
   if (!ambiguousAuthentication) return result(0.1, '해당 패턴 없음');
   if (accountFailure) return result(0.65, PATTERNS.spray.name);
-  if (multiAccount && loginFailure) return result(0.65, PATTERNS.spray.name);
-  if (repeatedFailures || lockoutRetry) return result(0.55, PATTERNS.repeated.name);
+  if (lockoutRetry || (loginFailure && (repeatedFailures || unusualSource))) {
+    return result(0.55, PATTERNS.repeated.name);
+  }
+  if (hasT1110 && sameSource && repeatedFailures) return result(0.55, PATTERNS.repeated.name);
   return result(0.2, '해당 패턴 없음');
 }

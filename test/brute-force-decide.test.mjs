@@ -13,7 +13,7 @@ test('classifies observed burst, ambiguous failures and normal events', async ()
     data: { srcip: '192.0.2.1', count: '5' } };
   const decision = decide(spray);
   assert.equal(decision.action, 'alert');
-  assert.match(decision.reason, /의심/u);
+  assert.match(decision.reason, /반복 로그인 실패/u);
   assert.doesNotMatch(decision.reason, /같은 비밀번호/u);
   for (const item of fixture.alerts) {
     const result = decide(item);
@@ -122,6 +122,7 @@ test('alerts require authentication context while ambiguous login attempts remai
   });
   assert.equal(decide(make('두 계정에서 활동이 관찰되었습니다.', { accounts: ['user01', 'user02'] })).action, 'record');
   assert.equal(decide(make('두 계정의 파일 처리 실패가 4건입니다.', { accounts: ['user01', 'user02'] })).action, 'record');
+  assert.equal(decide(make('같은 주소에서 여러 계정의 로그인 실패가 발생했습니다.', { accounts: ['user01', 'user02'], count: 1 })).action, 'record');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.')).action, 'alert');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.', { accounts: ['user01', 'user02'] })).action, 'alert');
   assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'alert');
