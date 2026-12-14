@@ -42,7 +42,7 @@ function asserted(pattern, text) {
 }
 
 function accountEvidence(data, description) {
-  const described = asserted(/(?:여러|다수|다른|바꿔|바꾸|\d+\s*개|두\s*계정)[^.!?\n]{0,25}계정|계정[^.!?\n]{0,25}(?:여러|다수|바꿔|바꾸|\d+\s*개)/u, description);
+  const described = asserted(/(?:(?:여러|다수|다른|두|\d+\s*개)\s*계정|계정[^.!?\n]{0,25}(?:여러|다수|다른|바꿔|바꾸|\d+\s*개))/u, description);
   const present = Object.hasOwn(data, 'accounts');
   const raw = data.accounts;
   const parseCount = value => {

@@ -88,9 +88,9 @@
     },
     {
       "alertId": "bf-15",
-      "action": "record",
-      "confidence": 0.1,
-      "reason": "해당 패턴 없음"
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "여러 계정을 대상으로 한 패스워드 스프레이 의심"
     },
     {
       "alertId": "bf-16",
@@ -173,7 +173,7 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 4,
-    "record": 14
+    "alert": 5,
+    "record": 13
   }
 }
