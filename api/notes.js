@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../src/verify-login.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
-import { cookieId, sameOrigin, sessionAuthorization } from '../src/sessions.mjs';
+import { cookieId, hashId, sameOrigin, sessionAuthorization } from '../src/sessions.mjs';
+import { createDeviceRepository, verifyDeviceRequest } from '../src/device-auth.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const note = row => ({ id: row.id, title: row.title, body: row.content });
@@ -27,6 +28,13 @@ export default async function handler(request, response) {
     if (!authorization) authorization = await sessionAuthorization(db, request);
     const identity = await createLoginVerifier({ config, supabaseSecretKey: secret })(authorization);
     if (!identity?.userId) return response.status(401).json({ error: 'UNAUTHORIZED' });
+    if (identity.kind === 'student') {
+      const rawSessionId = cookieId(request);
+      if (!rawSessionId) return response.status(401).json({ error: 'DEVICE_SIGNATURE_REQUIRED' });
+      const deviceError = await verifyDeviceRequest({ repository: createDeviceRepository(db), request,
+        ownerId: identity.userId, sessionHash: hashId(rawSessionId) });
+      if (deviceError) return response.status(deviceError.status).json(deviceError.body);
+    }
     const id = request.query?.noteId;
     if ((id !== undefined && (typeof id !== 'string' || !uuid.test(id))) ||
         (method === 'POST' && id !== undefined) || (['PUT', 'DELETE'].includes(method) && !id)) {

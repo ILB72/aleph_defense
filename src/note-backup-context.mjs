@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from './verify-login.mjs';
 import config from '../aleph.config.json' with { type: 'json' };
-import { cookieId, sameOrigin, sessionAuthorization } from './sessions.mjs';
+import { cookieId, hashId, sameOrigin, sessionAuthorization } from './sessions.mjs';
+import { createDeviceRepository, verifyDeviceRequest } from './device-auth.mjs';
 
 export async function createNoteBackupContext(request) {
   let authorization = request.headers?.authorization;
@@ -16,7 +17,8 @@ export async function createNoteBackupContext(request) {
   if (!authorization) authorization = await sessionAuthorization(db, request);
   const identity = await createLoginVerifier({ config, supabaseSecretKey: secret })(authorization);
   if (!identity?.userId) return { error: { status: 401, body: { error: 'UNAUTHORIZED' } } };
-  return { db, identity, ownerId: identity.userId };
+  const rawSessionId = cookieId(request);
+  return { db, identity, ownerId: identity.userId, sessionHash: rawSessionId ? hashId(rawSessionId) : null };
 }
 
 export const canManageNoteBackup = identity => typeof identity?.userId === 'string'
@@ -58,4 +60,24 @@ export function supabaseNoteBackupRepository(db) {
       if (error) throw error;
     },
   };
+}
+
+export async function requireDeviceAuthorization(context, request) {
+  if (context.identity.kind === 'judge') return null;
+  if (context.identity.kind !== 'student' || !context.sessionHash) {
+    return { status: 401, body: { error: 'DEVICE_SIGNATURE_REQUIRED' } };
+  }
+  const result = await verifyDeviceRequest({ repository: createDeviceRepository(context.db), request,
+    ownerId: context.ownerId, sessionHash: context.sessionHash });
+  return result;
+}
+
+export async function createDeviceContext(request) {
+  if (!sameOrigin(request)) return { error: { status: 403, body: { error: 'FORBIDDEN' } } };
+  const context = await createNoteBackupContext(request);
+  if (context.error) return context;
+  if (context.identity.kind !== 'student' || !context.sessionHash) {
+    return { error: { status: 403, body: { error: 'FORBIDDEN' } } };
+  }
+  return context;
 }

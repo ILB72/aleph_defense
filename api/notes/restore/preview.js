@@ -1,5 +1,5 @@
 import { createNoteBackupService } from '../../../src/note-backup-service.mjs';
-import { canManageNoteBackup, createNoteBackupContext, supabaseNoteBackupRepository } from '../../../src/note-backup-context.mjs';
+import { canManageNoteBackup, createNoteBackupContext, requireDeviceAuthorization, supabaseNoteBackupRepository } from '../../../src/note-backup-context.mjs';
 
 export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
@@ -16,6 +16,8 @@ export default async function handler(request, response) {
     const context = await createNoteBackupContext(request);
     if (context.error) return response.status(context.error.status).json(context.error.body);
     if (!canManageNoteBackup(context.identity)) return response.status(403).json({ error: 'FORBIDDEN' });
+    const deviceError = await requireDeviceAuthorization(context, request);
+    if (deviceError) return response.status(deviceError.status).json(deviceError.body);
     const service = createNoteBackupService(supabaseNoteBackupRepository(context.db));
     const result = await service.preview({ id: request.body.id, ownerId: context.ownerId });
     return response.status(result.status).json(result.body);

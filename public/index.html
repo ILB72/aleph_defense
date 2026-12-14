@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BYTE BACK | 점령된 자료실</title>
+  <meta name="theme-color" content="#101a28">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/aleph-192.svg" type="image/svg+xml">
+  <title>ALEPH 자료실</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -25,7 +28,19 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 2단계</div>
+    <div class="eyebrow">BYTE BACK · 보호 자료실</div>
+    <section class="auth" aria-labelledby="app-heading">
+      <h2 id="app-heading">ALEPH 자료실 앱</h2>
+      <button id="install-app" type="button" hidden>앱 설치</button>
+      <p id="install-status" role="status" aria-live="polite">브라우저 메뉴에서 앱 설치를 확인할 수 있습니다.</p>
+      <p>앱 설치는 승인이 아니며, 보호 자료는 서버가 승인한 보안 인증 수단으로 확인된 요청에만 표시됩니다.</p>
+      <div id="device-tools" hidden>
+        <p id="device-approval-status" role="status" aria-live="polite">기기 승인 상태를 확인하고 있습니다.</p>
+        <button id="device-register" type="button">이 기기 승인 요청</button>
+        <button id="device-refresh" type="button">승인 상태 다시 확인</button>
+      </div>
+      <p><a href="/offline.html">오프라인 사용 안내</a></p>
+    </section>
     <h1>점령된 자료실</h1>
     <section class="auth" aria-labelledby="auth-heading">
       <h2 id="auth-heading">자료실 로그인</h2>

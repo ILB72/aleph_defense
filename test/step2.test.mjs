@@ -163,6 +163,13 @@ test('step 3 check reports actual status for anonymous and malformed-token reque
     assert.deepEqual(requests.slice(3, 6).map(request => request.path), ['/api/notes/backup', '/api/notes/restore/preview', '/api/notes/restore']);
     assert.ok(requests.slice(3, 6).every(request => request.options.method === 'POST'));
     assert.doesNotMatch(JSON.stringify(step10), /private-test-body|untrusted body/u);
+    requests.length = 0;
+    const step11 = await runAttackChecks({ ...config, step: 11, publicAppUrl: 'https://example.vercel.app' });
+    assert.equal(step11.length, 10);
+    assert.deepEqual(requests.slice(-4, -1).map(request => request.path), ['/api/device/status', '/api/device/register/options', '/api/device/challenge']);
+    assert.deepEqual(requests.slice(-4, -1).map(request => request.options.method), ['GET', 'POST', 'POST']);
+    assert.ok(requests.slice(-3, -1).every(request => request.options.headers.Origin === 'https://example.vercel.app'));
+    assert.doesNotMatch(JSON.stringify(step11), /0{64}|untrusted body/u);
     await assert.rejects(() => runAttackChecks({ ...config, step: 5, publicAppUrl: 'https://example.vercel.app',
       originalApiUrl: `${config.originalApiUrl}?select=*` }));
     assert.doesNotMatch(JSON.stringify(checks), /untrusted body/u);

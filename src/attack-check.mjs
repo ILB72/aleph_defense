@@ -1,7 +1,7 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(config.step)) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(config.step)) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
   let app;
   try {
     app = new URL(config.publicAppUrl);
@@ -12,7 +12,7 @@ export async function runAttackChecks(config) {
       || app.pathname !== '/' || app.hostname.endsWith('.example')) {
     throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
   }
-  if (config.step >= 3 && config.step <= 10) {
+  if (config.step >= 3 && config.step <= 11) {
     const checks = [
       { path: '/api/notes', attackId: 'anonymous_notes_list', headers: undefined },
       { path: '/api/notes/00000000-0000-4000-8000-000000000000', attackId: 'anonymous_note_get', headers: undefined },
@@ -50,6 +50,28 @@ export async function runAttackChecks(config) {
           : path.endsWith('/preview') ? 'anonymous_note_restore_preview' : 'anonymous_note_restore';
         results.push({ attackId: id,
           expected: '비로그인 복구 작업을 HTTP 401 또는 403으로 거부', observed });
+      }
+    }
+    if (config.step >= 11) {
+      const checks = [
+        { path: '/api/device/status', method: 'GET', attackId: 'anonymous_device_status', expected: '비로그인 기기 상태 조회를 HTTP 401 또는 403으로 거부' },
+        { path: '/api/device/register/options', method: 'POST', attackId: 'anonymous_device_registration', expected: '비로그인 기기 등록을 HTTP 401 또는 403으로 거부' },
+        { path: '/api/device/challenge', method: 'POST', attackId: 'anonymous_device_challenge', expected: '비로그인 요청 서명 challenge 발급을 HTTP 401 또는 403으로 거부' },
+      ];
+      for (const check of checks) {
+        let observed;
+        try {
+          const response = await fetch(new URL(check.path, app), {
+            method: check.method,
+            ...(check.method === 'POST' ? { headers: { 'Content-Type': 'application/json', Origin: app.origin, 'X-Byteback-Request': '1' },
+              body: check.attackId === 'anonymous_device_registration' ? '{}' : JSON.stringify({ method: 'GET', target: '/api/notes', bodySha256: '0'.repeat(64) }) } : {}),
+            redirect: 'error', signal: AbortSignal.timeout(10000),
+          });
+          observed = `HTTP ${response.status} 응답`;
+        } catch {
+          observed = '요청 실패: 응답을 확인할 수 없음';
+        }
+        results.push({ attackId: check.attackId, expected: check.expected, observed });
       }
     }
     if (config.step >= 5) {

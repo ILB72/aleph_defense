@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { TextDecoder, TextEncoder } from 'node:util';
 
 test('shared sessions expire, reject CSRF and old cookies after logout; in-flight request can complete', async () => {
   const sessions = new Map(), notes = new Map();
@@ -42,12 +43,15 @@ test('shared sessions expire, reject CSRF and old cookies after logout; in-fligh
   const result = await build({ stdin: { contents: "export {default as session} from './api/session.js'; export {default as notes} from './api/notes.js';", resolveDir: process.cwd(), loader: 'js' },
     bundle: true, platform: 'node', format: 'cjs', write: false, plugins: [{ name: 'mock', setup(b) {
       b.onResolve({ filter: /^@supabase\/supabase-js$/ }, () => ({ path: 'db', namespace: 'mock' }));
+      b.onResolve({ filter: /^@simplewebauthn\/server$/ }, () => ({ path: 'webauthn', namespace: 'mock' }));
       b.onResolve({ filter: /verify-login\.mjs$/ }, () => ({ path: 'verify', namespace: 'mock' }));
       b.onLoad({ filter: /.*/, namespace: 'mock' }, args => ({ contents: args.path === 'db'
-        ? 'export const createClient=()=>globalThis.mockDb' : 'export const createLoginVerifier=()=>async a=>a ? {userId:globalThis.mockOwner} : null', loader: 'js' }));
+        ? 'export const createClient=()=>globalThis.mockDb'
+        : args.path === 'webauthn' ? 'export const generateAuthenticationOptions=async()=>({}); export const generateRegistrationOptions=async()=>({}); export const verifyAuthenticationResponse=async()=>({}); export const verifyRegistrationResponse=async()=>({});'
+        : 'export const createLoginVerifier=()=>async a=>a ? {userId:globalThis.mockOwner} : null', loader: 'js' }));
     } }] });
   const context = { module: { exports: {} }, require: createRequire(import.meta.url), process: { env: { SUPABASE_URL: 'https://tqjhovemydjqdgnrtolo.supabase.co', SUPABASE_SECRET_KEY: 'test-only' } },
-    mockDb: db, mockOwner: owner, Buffer, Date, URL, console };
+    mockDb: db, mockOwner: owner, Buffer, Date, URL, TextEncoder, TextDecoder, console };
   vm.runInNewContext(result.outputFiles[0].text, context);
   const { session, notes: handleNotes } = context.module.exports;
   const otherContext = { ...context, module: { exports: {} } };

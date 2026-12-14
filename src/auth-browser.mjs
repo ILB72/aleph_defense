@@ -1,3 +1,5 @@
+import { defaultDeviceBrowser } from './device-browser.mjs';
+
 const form = document.querySelector('#login-form');
 const email = document.querySelector('#login-email');
 const password = document.querySelector('#login-password');
@@ -16,10 +18,50 @@ const restoreId = document.querySelector('#restore-id');
 const restorePreviewButton = document.querySelector('#restore-preview');
 const restoreConfirmButton = document.querySelector('#restore-confirm');
 const restoreStatus = document.querySelector('#restore-status');
+const installButton = document.querySelector('#install-app');
+const installStatus = document.querySelector('#install-status');
+const deviceTools = document.querySelector('#device-tools');
+const deviceStatus = document.querySelector('#device-approval-status');
+const deviceRegisterButton = document.querySelector('#device-register');
+const deviceRefreshButton = document.querySelector('#device-refresh');
 let revision = 0;
 let signedIn = false;
 let editingId = null;
 let restorePreview = null;
+let installPrompt = null;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {
+    installStatus.textContent = '앱 오프라인 껍데기를 준비하지 못했습니다. 온라인에서 브라우저로 계속 이용할 수 있습니다.';
+  });
+}
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  installButton.hidden = false;
+  installStatus.textContent = '설치 가능한 앱입니다. 설치해도 자료 접근 권한은 생기지 않습니다.';
+});
+
+installButton.addEventListener('click', async () => {
+  if (!installPrompt) {
+    installStatus.textContent = '브라우저 메뉴에서 앱 설치를 확인하세요. 설치는 기기 승인이 아닙니다.';
+    return;
+  }
+  const prompt = installPrompt;
+  installPrompt = null;
+  installButton.hidden = true;
+  await prompt.prompt();
+  const result = await prompt.userChoice;
+  installStatus.textContent = result?.outcome === 'accepted'
+    ? '앱을 설치했습니다. 서버 기기 승인 여부는 별도로 확인해야 합니다.'
+    : '설치를 취소했습니다. 설치 여부는 서버 승인 상태를 바꾸지 않습니다.';
+});
+
+window.addEventListener('appinstalled', () => {
+  installButton.hidden = true;
+  installStatus.textContent = '앱을 설치했습니다. 서버 기기 승인 여부는 별도로 확인해야 합니다.';
+});
 
 function resetEditor() { editingId = null; noteTitle.value = ''; noteBody.value = ''; }
 function clearRestorePreview(messageText = '') {
@@ -32,7 +74,7 @@ async function changeNote(method, id, body) {
   const current = revision;
   if (!signedIn) return;
   try {
-    const response = await fetch(id ? `/api/notes/${encodeURIComponent(id)}` : '/api/notes', {
+    const response = await defaultDeviceBrowser.request(id ? `/api/notes/${encodeURIComponent(id)}` : '/api/notes', {
       method, headers: { 'X-Byteback-Request': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store',
     });
@@ -60,13 +102,16 @@ function message(text) {
 
 async function loadNotes(current) {
   try {
-    const response = await fetch('/api/notes', {
+    const response = await defaultDeviceBrowser.request('/api/notes', {
       cache: 'no-store',
     });
     if (!response.ok) throw new Error('unavailable');
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error('invalid');
     if (current !== revision) return;
+    editor.hidden = false;
+    restoreTools.hidden = false;
+    deviceStatus.textContent = '서버가 이 인증 수단의 서명을 확인했습니다. 보호 자료를 표시합니다.';
     list.replaceChildren(...data.map(note => {
       const item = document.createElement('li');
       const title = document.createElement('strong');
@@ -86,7 +131,7 @@ async function loadNotes(current) {
       backup.addEventListener('click', async () => {
         backup.disabled = true;
         try {
-          const response = await fetch('/api/notes/backup', {
+          const response = await defaultDeviceBrowser.request('/api/notes/backup', {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Byteback-Request': '1' },
             body: JSON.stringify({ id: note.id }), cache: 'no-store',
           });
@@ -102,27 +147,84 @@ async function loadNotes(current) {
       return item;
     }));
   } catch {
-    if (current === revision) message('자료를 불러오지 못했습니다. 로그인 상태와 연결을 확인하세요.');
+    if (current === revision) {
+      editor.hidden = true;
+      restoreTools.hidden = true;
+      message('승인된 기기 서명을 확인하지 못해 보호 자료를 표시하지 않았습니다.');
+      deviceStatus.textContent = '승인된 인증 수단으로 확인되지 않았습니다. 자료 접근을 거부했습니다.';
+    }
+  }
+}
+
+async function refreshDeviceStatus(current = revision) {
+  deviceStatus.textContent = '서버에서 기기 승인 상태를 확인하고 있습니다.';
+  deviceRegisterButton.hidden = true;
+  try {
+    const response = await fetch('/api/device/status', { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !Array.isArray(data.devices)) throw new Error('device_status_unavailable');
+    if (current !== revision || !signedIn) return;
+    const approved = data.devices.filter(device => device.status === 'approved').length;
+    const pending = data.devices.filter(device => device.status === 'pending').length;
+    if (approved > 0) {
+      deviceStatus.textContent = '서버에 승인된 인증 수단이 있습니다. 보호 자료를 열기 전에 이 요청의 서명을 확인합니다.';
+      await loadNotes(current);
+    } else {
+      editor.hidden = true;
+      restoreTools.hidden = true;
+      message('서버에서 승인된 기기를 확인하기 전에는 보호 자료를 표시하지 않습니다.');
+      if (pending > 0) {
+        deviceStatus.textContent = '승인 요청이 대기 중입니다. 승인 상태를 다시 확인하세요. 앱 설치는 승인이 아닙니다.';
+      } else {
+        deviceStatus.textContent = '승인된 기기가 없습니다. 보안 인증 수단을 등록하면 서버에 승인을 요청합니다.';
+        deviceRegisterButton.hidden = false;
+      }
+    }
+  } catch {
+    if (current !== revision) return;
+    editor.hidden = true;
+    restoreTools.hidden = true;
+    message('서버의 기기 승인 상태를 확인하지 못해 보호 자료를 표시하지 않았습니다.');
+    deviceStatus.textContent = '승인 상태를 확인하지 못했습니다. 자료 접근을 거부했습니다.';
   }
 }
 
 function updateSession(active) {
   signedIn = active;
   const current = ++revision;
-  editor.hidden = !signedIn;
-  restoreTools.hidden = !signedIn;
+  editor.hidden = true;
+  restoreTools.hidden = true;
+  deviceTools.hidden = !signedIn;
   form.hidden = signedIn;
   logout.hidden = !signedIn;
   status.textContent = signedIn ? '로그인했습니다.' : '로그인하지 않았습니다.';
   if (signedIn) {
-    message('가상 자료를 불러오는 중입니다.');
-    void loadNotes(current);
+    message('기기 승인 상태를 확인하는 중입니다.');
+    void refreshDeviceStatus(current);
   } else {
     resetEditor(); noteStatus.textContent = '';
     clearRestorePreview();
+    deviceRegisterButton.hidden = true;
+    deviceStatus.textContent = '기기 승인 상태: 서버 확인 전입니다. 앱 설치는 승인을 의미하지 않습니다.';
     message('로그인하면 가상 자료를 볼 수 있습니다.');
   }
 }
+
+deviceRegisterButton.addEventListener('click', async () => {
+  deviceRegisterButton.disabled = true;
+  deviceStatus.textContent = '보안 인증 수단에서 등록을 진행합니다. 개인 키는 브라우저 저장소에 보관하지 않습니다.';
+  try {
+    const result = await defaultDeviceBrowser.register();
+    deviceStatus.textContent = result.status === 'pending'
+      ? '서버가 등록 서명을 확인했습니다. 기기 승인은 검토 대기 중이며 자료는 아직 표시되지 않습니다.'
+      : '서버가 기기 등록을 완료하지 못했습니다.';
+    await refreshDeviceStatus();
+  } catch {
+    deviceStatus.textContent = '기기 등록 또는 승인 요청을 완료하지 못했습니다. 자료는 표시하지 않았습니다.';
+  } finally { deviceRegisterButton.disabled = false; }
+});
+
+deviceRefreshButton.addEventListener('click', () => { void refreshDeviceStatus(); });
 
 async function checkSession() {
   try { const response = await fetch('/api/session', { cache: 'no-store' }); updateSession(response.ok); }
@@ -158,7 +260,7 @@ restorePreviewButton.addEventListener('click', async () => {
   if (!signedIn || !id) { clearRestorePreview('복구할 메모 ID를 입력하세요.'); return; }
   restorePreviewButton.disabled = true;
   try {
-    const response = await fetch('/api/notes/restore/preview', {
+    const response = await defaultDeviceBrowser.request('/api/notes/restore/preview', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Byteback-Request': '1' },
       body: JSON.stringify({ id }), cache: 'no-store',
     });
@@ -187,7 +289,7 @@ restoreConfirmButton.addEventListener('click', async () => {
   restoreConfirmButton.disabled = true;
   restoreStatus.textContent = '백업을 다시 검증하고 복구하고 있습니다.';
   try {
-    const response = await fetch('/api/notes/restore', {
+    const response = await defaultDeviceBrowser.request('/api/notes/restore', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Byteback-Request': '1' },
       body: JSON.stringify({ id: current.id, expectedCurrentHash: current.expectedCurrentHash }), cache: 'no-store',
     });
