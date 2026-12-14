@@ -147,3 +147,19 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(fixture.alerts[21]).action, 'record');
   assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.')).action, 'record');
 });
+
+test('ambiguous reasons describe only signals actually present in the alert', async () => {
+  const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/brute-force.json', import.meta.url)));
+  const cases = [
+    { index: 12, includes: '평소와 다른 주소', excludes: '짧은 시간' },
+    { index: 14, includes: '비밀번호 동일성 미확인', excludes: '패스워드 스프레이' },
+    { index: 17, includes: '시간창 미기재', excludes: '짧은 시간' },
+    { index: 18, includes: '잠금 이후', excludes: '짧은 시간' },
+  ];
+  for (const { index, includes, excludes } of cases) {
+    const decision = decide(fixture.alerts[index]);
+    assert.equal(decision.action, 'alert');
+    assert.match(decision.reason, new RegExp(includes, 'u'));
+    assert.doesNotMatch(decision.reason, new RegExp(excludes, 'u'));
+  }
+});

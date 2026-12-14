@@ -12,6 +12,13 @@ const PATTERNS = Object.freeze({
 // 훈련 경보의 정황 분류일 뿐 실제 운영 자동 차단을 정당화하지 않습니다.
 const TRAINING_REGULAR_MULTI = '같은 주소의 여러 계정 대상 일정 간격 로그인 실패';
 const TRAINING_CONSECUTIVE = '같은 주소와 계정의 연속 로그인 실패';
+const TRAINING_MULTI_ACCOUNT = '여러 계정의 인증 실패 의심 (비밀번호 동일성 미확인)';
+const TRAINING_LOCKOUT_RETRY = '잠금 이후 인증 실패 재시도';
+const TRAINING_UNUSUAL_SOURCE = '평소와 다른 주소의 로그인 실패';
+const TRAINING_IRREGULAR = '한 주소의 불규칙한 반복 실패 (시간창 미기재)';
+const TRAINING_REPEATED_UNBOUNDED = 'T1110 반복 로그인 실패 정황 (시간창 미기재)';
+const TRAINING_HIGH_VOLUME_UNBOUNDED = 'T1110 고빈도 로그인 실패 정황 (시간창 미기재)';
+const TRAINING_ITERATIVE_GUESS = '비밀번호를 단계적으로 바꾸는 반복 시도';
 
 function result(confidence, reason) {
   return { action: confidence >= 0.85 ? 'block' : confidence >= 0.5 ? 'alert' : 'record', confidence, reason };
@@ -158,32 +165,32 @@ export function decide(alert) {
   // A high-volume aggregate without a stated time window remains clear only when the
   // alert independently corroborates T1110, source, account, matching count and no success.
   if (hasT1110 && loginFailure && countMatchesDescription && repeatedFailures && noSuccess && hasSourceIdentity) {
-    return result(0.9, PATTERNS.repeated.name);
+    return result(0.9, TRAINING_HIGH_VOLUME_UNBOUNDED);
   }
   if (hasT1110 && iterativeGuess && highVolumeFailures) {
-    return result(0.9, PATTERNS.repeated.name);
+    return result(0.9, TRAINING_ITERATIVE_GUESS);
   }
   // Keep unrelated repeated failures and bare account metadata at record. An
   // ambiguous classification needs an authentication failure, or T1110 plus an
   // explicit multi-account failure / lockout retry pattern.
-  if (accountFailure) return result(0.65, PATTERNS.spray.name);
+  if (accountFailure) return result(0.65, TRAINING_MULTI_ACCOUNT);
   if (hasT1110 && lockoutRetry) {
-    return result(0.55, PATTERNS.repeated.name);
+    return result(0.55, TRAINING_LOCKOUT_RETRY);
   }
   // A repeated login failure from an explicitly unusual source is ambiguous, not clear.
   if (hasT1110 && loginFailure && unusualSource && repeatedFailures) {
-    return result(0.55, PATTERNS.repeated.name);
+    return result(0.55, TRAINING_UNUSUAL_SOURCE);
   }
   // Irregular timing does not prove automation, but repeated T1110 login failures
   // from one source remain worth review without claiming a bounded time window.
   if (hasT1110 && authenticationFailure && sameSource && irregularTiming && repeatedFailures) {
-    return result(0.55, PATTERNS.repeated.name);
+    return result(0.55, TRAINING_IRREGULAR);
   }
   if (loginFailure && sameAccount && boundedWindow && repeatedFailures) {
     return result(0.55, PATTERNS.repeated.name);
   }
   if (loginFailure && sameSource && repeatedFailures && (sameAccount || multiAccount)) {
-    return result(0.55, multiAccount ? PATTERNS.spray.name : PATTERNS.repeated.name);
+    return result(0.55, multiAccount ? TRAINING_MULTI_ACCOUNT : TRAINING_REPEATED_UNBOUNDED);
   }
   return result(0.2, '해당 패턴 없음');
 }

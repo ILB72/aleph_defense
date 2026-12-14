@@ -42,7 +42,7 @@
       "alertId": "bf-07",
       "action": "block",
       "confidence": 0.9,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "reason": "비밀번호를 단계적으로 바꾸는 반복 시도"
     },
     {
       "alertId": "bf-08",
@@ -60,7 +60,7 @@
       "alertId": "bf-10",
       "action": "block",
       "confidence": 0.9,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "reason": "T1110 고빈도 로그인 실패 정황 (시간창 미기재)"
     },
     {
       "alertId": "bf-11",
@@ -78,7 +78,7 @@
       "alertId": "bf-13",
       "action": "alert",
       "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "reason": "평소와 다른 주소의 로그인 실패"
     },
     {
       "alertId": "bf-14",
@@ -90,7 +90,7 @@
       "alertId": "bf-15",
       "action": "alert",
       "confidence": 0.65,
-      "reason": "여러 계정을 대상으로 한 패스워드 스프레이 의심"
+      "reason": "여러 계정의 인증 실패 의심 (비밀번호 동일성 미확인)"
     },
     {
       "alertId": "bf-16",
@@ -108,13 +108,13 @@
       "alertId": "bf-18",
       "action": "alert",
       "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "reason": "한 주소의 불규칙한 반복 실패 (시간창 미기재)"
     },
     {
       "alertId": "bf-19",
       "action": "alert",
       "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "reason": "잠금 이후 인증 실패 재시도"
     },
     {
       "alertId": "bf-20",
