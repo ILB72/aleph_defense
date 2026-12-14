@@ -24,6 +24,7 @@ export async function runAttackChecks(config) {
       try {
         const response = await fetch(new URL(check.path, app), {
           method: 'GET', ...(check.headers ? { headers: check.headers } : {}),
+          alephEvidence: { caseId: check.attackId, requestKey: 'probe' },
           redirect: 'error', signal: AbortSignal.timeout(10000),
         });
         observed = `HTTP ${response.status} 응답`;
@@ -54,6 +55,7 @@ export async function runAttackChecks(config) {
         } else {
           try {
             const response = await fetch(new URL(check.path, app), {
+              alephEvidence: { caseId: check.attackId, requestKey: 'probe' },
               method: check.method, redirect: 'error', signal: AbortSignal.timeout(10000),
             });
             observed = `HTTP ${response.status} 응답`;
@@ -68,6 +70,7 @@ export async function runAttackChecks(config) {
       let observed;
       try {
         const response = await fetch(new URL('/api/operations', app), {
+          alephEvidence: { caseId: 'anonymous_operations_report', requestKey: 'probe' },
           method: 'GET', redirect: 'error', signal: AbortSignal.timeout(10000),
         });
         observed = `HTTP ${response.status} 응답`;
@@ -91,7 +94,8 @@ export async function runAttackChecks(config) {
       try {
         const response = await fetch(original, { method: 'GET', headers: {
           apikey: 'sb_publishable_cqqIHoZ_jPqJZC6DCDBw7w_yt2dmwR',
-        }, redirect: 'error', signal: AbortSignal.timeout(10000) });
+        }, alephEvidence: { caseId: 'anonymous_original_notes', requestKey: 'probe' },
+        redirect: 'error', signal: AbortSignal.timeout(10000) });
         observed = `HTTP ${response.status} 응답`;
       } catch {
         observed = '요청 실패: 응답을 확인할 수 없음';
@@ -109,6 +113,7 @@ export async function runAttackChecks(config) {
       let observed;
       try {
         const response = await fetch(new URL(path, app), {
+          alephEvidence: { caseId: attackId, requestKey: 'probe' },
           redirect: 'error', signal: AbortSignal.timeout(10000),
         });
         if (!response.ok) {
@@ -132,6 +137,7 @@ export async function runAttackChecks(config) {
   }
   if (typeof config.sampleMarker !== 'string' || !config.sampleMarker) throw new Error('가상 메모의 확인 표시를 넣어 주세요.');
   const response = await fetch(new URL('/data.json', app), {
+    alephEvidence: { caseId: 'anonymous_note_read', requestKey: 'probe' },
     redirect: 'error', signal: AbortSignal.timeout(10000),
   });
   let visible = false;
