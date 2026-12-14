@@ -24,7 +24,7 @@ test('classifies observed burst, ambiguous failures and normal events', async ()
 });
 
 test('same-password evidence, account count alone and successful logins stay distinct', () => {
-  const make = (description, data = {}) => ({ rule: { level: 11, description, mitre: ['T1110'] }, data: { srcip: '192.0.2.1', ...data } });
+  const make = (description, data = {}, mitre = ['T1110']) => ({ rule: { level: 11, description, mitre }, data: { srcip: '192.0.2.1', ...data } });
   const explicit = decide(make('같은 비밀번호를 여러 계정에 시도했습니다.', { accounts: 20 }));
   assert.equal(explicit.action, 'block');
   assert.ok(explicit.confidence >= 0.85);
@@ -33,6 +33,9 @@ test('same-password evidence, account count alone and successful logins stay dis
   assert.ok(accountsOnly.confidence >= 0.5 && accountsOnly.confidence < 0.85);
   assert.equal(decide(make('2분 동안 같은 주소에서 계정 20개에 로그인 실패가 있었습니다.', { accounts: 20, count: 20 })).action, 'alert');
   assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 })).action, 'record');
+  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' })).action, 'alert');
+  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 5, srcuser: 'user01' })).action, 'record');
+  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' }, [])).action, 'record');
   assert.notEqual(decide(make('여러 계정에 같은 비밀번호를 사용하지 않았습니다.', { accounts: 20 })).action, 'block');
 });
 
@@ -132,5 +135,6 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('같은 주소에서 로그인 실패가 1건이고 간격이 불규칙합니다.', { count: 1 })).action, 'record');
   assert.equal(decide(make('한 주소에서 파일 처리 실패 8건이 있습니다.', {}, [])).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.')).action, 'record');
+  assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.')).action, 'record');
   assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.')).action, 'record');
 });

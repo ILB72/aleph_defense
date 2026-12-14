@@ -88,17 +88,28 @@ export function decide(alert) {
       || level < 0 || level > 15 || !data || typeof data !== 'object' || !validSource(data.srcip)) {
     return result(0, '해당 패턴 없음');
   }
+  const hasT1110 = Array.isArray(alert.rule?.mitre) && alert.rule.mitre.includes('T1110');
   // A completed successful login is recorded; references such as '성공은 없습니다' are not success.
   const successfulLogin = /(?:성공(?:했|하였|되었습니다|했습|함|했으며)|로그인\s*성공|(?:login|sign[ -]?in)\s+success(?:ful|fully)?)/iu.test(description)
     && !/(?:성공(?:하지|되지)|성공(?:은|이|한\s*적)?\s*(?:없|않|아니)|no\s+(?:successful?\s+)?(?:login\s+)?success)/iu.test(description);
-  if (successfulLogin) return result(0.1, '해당 패턴 없음');
+  if (successfulLogin) {
+    const burst = description.match(/(\d{1,3})\s*분\s*(?:동안|안에|이내)[^.!?\n]*로그인\s*실패(?:가|는|이)?\s*(\d{1,6})\s*건[^.!?\n]*(?:그\s*뒤|이후|뒤에)[^.!?\n]*성공/u);
+    const count = typeof data.count === 'number' ? data.count
+      : typeof data.count === 'string' && /^\d{1,6}$/u.test(data.count) ? Number(data.count) : NaN;
+    const sourceUserValid = typeof data.srcuser === 'string' && data.srcuser.length > 0
+      && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
+    if (hasT1110 && burst && sourceUserValid && Number(burst[1]) > 0
+        && Number(burst[2]) > 1 && Number(burst[2]) === count) {
+      return result(0.55, PATTERNS.repeated.name);
+    }
+    return result(0.1, '해당 패턴 없음');
+  }
   // Password-change failures do not establish an authentication failure.
   const passwordChange = /(?:비밀번호|암호|password)[^.!?\n]{0,20}(?:변경|재설정|change|reset)|(?:change|reset)[^.!?\n]{0,20}password/iu.test(description);
   const loginFailure = asserted(/(?:로그인|인증|접속|auth|login|sign[ -]?in)[^.!?\n]{0,50}?(?:실패|fail)|(?:failed|failure)[^.!?\n]{0,50}?(?:login|auth|sign[ -]?in)/iu, description);
   if (passwordChange && !loginFailure) return result(0.1, '해당 패턴 없음');
   const accountSignal = accountEvidence(data, description);
   const multiAccount = accountSignal.multiple;
-  const hasT1110 = Array.isArray(alert.rule?.mitre) && alert.rule.mitre.includes('T1110');
   // The same password must be stated; account count alone is not evidence of reuse.
   const samePassword = asserted(/(?:같은|동일한?|하나의|한\s*가지|same|identical)[^.!?\n]{0,20}?(?:비밀번호|암호|password)/iu, description)
     && !/(?:비밀번호|암호|password)[^.!?\n]{0,25}(?:사용하지|사용되지|다르|아니|없|not\s+used|different)/iu.test(description);
