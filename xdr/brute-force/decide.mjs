@@ -120,7 +120,6 @@ export function decide(alert) {
     || (describedFailures && Number(describedFailures[1]) > 1);
   const sameSource = asserted(/(?:같은|동일한?)\s*(?:출발\s*)?(?:주소|IP)|한\s*주소/iu, description);
   const regular = asserted(/(?:같은|동일한?|일정한?)\s*간격/u, description);
-  const irregular = asserted(/(?:불규칙(?:한)?\s*간격|고르지\s*않은\s*간격|일정하지\s*않은\s*간격|같은\s*간격이\s*아닌)/u, description);
   const sameAccount = asserted(/(?:같은|동일한?)\s*계정/u, description);
   const consecutive = asserted(/(?:연속\s*실패|이어졌|연속|연이어|잇따라)/u, description);
   const accountRotation = asserted(/(?:계정|account)[^.!?\n]{0,35}(?:바꿔|바꾸|변경|차례로|번갈아)|(?:바꿔|바꾸|변경|번갈아)[^.!?\n]{0,35}(?:계정|account)/iu, description);
@@ -165,7 +164,8 @@ export function decide(alert) {
   if ((hasT1110 && lockoutRetry) || (loginFailure && unusualSource)) {
     return result(0.55, PATTERNS.repeated.name);
   }
-  if (!irregular && loginFailure && sameSource && repeatedFailures
-      && (sameAccount || multiAccount)) return result(0.55, multiAccount ? PATTERNS.spray.name : PATTERNS.repeated.name);
+  if (hasT1110 && sameSource && repeatedFailures) {
+    return result(0.55, multiAccount ? PATTERNS.spray.name : PATTERNS.repeated.name);
+  }
   return result(0.2, '해당 패턴 없음');
 }
