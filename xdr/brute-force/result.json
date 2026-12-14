@@ -64,15 +64,15 @@
     },
     {
       "alertId": "bf-11",
-      "action": "record",
-      "confidence": 0.1,
-      "reason": "해당 패턴 없음"
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "T1110 반복 로그인 실패 집계 뒤 성공 (검토 필요)"
     },
     {
       "alertId": "bf-12",
-      "action": "record",
-      "confidence": 0.1,
-      "reason": "해당 패턴 없음"
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "T1110 반복 로그인 실패 집계 뒤 성공 (검토 필요)"
     },
     {
       "alertId": "bf-13",
@@ -94,15 +94,15 @@
     },
     {
       "alertId": "bf-16",
-      "action": "record",
-      "confidence": 0.1,
-      "reason": "해당 패턴 없음"
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "현재 비밀번호 반복 검증 실패 (로그인 아님, 검토 필요)"
     },
     {
       "alertId": "bf-17",
-      "action": "record",
-      "confidence": 0.1,
-      "reason": "해당 패턴 없음"
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "T1110 반복 로그인 실패 집계 뒤 성공 (검토 필요)"
     },
     {
       "alertId": "bf-18",
@@ -173,7 +173,7 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 5,
-    "record": 13
+    "alert": 9,
+    "record": 9
   }
 }

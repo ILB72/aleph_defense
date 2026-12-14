@@ -33,8 +33,9 @@ test('same-password evidence, account count alone and successful logins stay dis
   assert.ok(accountsOnly.confidence >= 0.5 && accountsOnly.confidence < 0.85);
   assert.equal(decide(make('2분 동안 같은 주소에서 계정 20개에 로그인 실패가 있었습니다.', { accounts: 20, count: 20 })).action, 'alert');
   assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 }, [])).action, 'record');
-  assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 })).action, 'record');
-  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' })).action, 'record');
+  assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 4 })).action, 'alert');
+  assert.equal(decide(make('로그인에 성공했습니다.', { count: 40 })).action, 'record');
+  assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' })).action, 'alert');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 5, srcuser: 'user01' })).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.', { count: 6, srcuser: 'user01' }, [])).action, 'record');
   assert.notEqual(decide(make('여러 계정에 같은 비밀번호를 사용하지 않았습니다.', { accounts: 20 })).action, 'block');
@@ -59,9 +60,18 @@ test('distinct account evidence is exact, conservative and detects inconsistent 
 });
 
 test('distinguishes login guessing from password-change failures and unbounded counts', () => {
-  const make = (description, count, level = 12) => ({ rule: { level, description, mitre: ['T1110'] },
-    data: { srcip: '192.0.2.1', count } });
-  assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.', 3)).action, 'record');
+  const make = (description, count, level = 12, extra = {}) => ({ rule: { level, description, mitre: ['T1110'] },
+    data: { srcip: '192.0.2.1', count, ...extra } });
+  const passwordCheck = decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.', 3, 12, { srcuser: 'user01' }));
+  assert.equal(passwordCheck.action, 'alert');
+  assert.ok(passwordCheck.confidence >= 0.5 && passwordCheck.confidence < 0.85);
+  assert.match(passwordCheck.reason, /로그인 아님/u);
+  const passwordChangeDescription = '비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.';
+  assert.equal(decide({ rule: { level: 12, description: passwordChangeDescription, mitre: [] },
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 3 } }).action, 'record');
+  assert.equal(decide({ rule: { level: 12, description: passwordChangeDescription, mitre: ['T1110'] },
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 4 } }).action, 'record');
+  assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 1건입니다.', 1, 12, { srcuser: 'user01' })).action, 'record');
   assert.equal(decide(make('비밀번호를 한 글자씩 바꿔 넣는 실패가 40건입니다.', 40)).action, 'block');
   assert.equal(decide(make('로그인 실패 90건이 있고 성공은 없습니다.', 90)).action, 'record');
   assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'block');
@@ -79,7 +89,7 @@ test('distinguishes login guessing from password-change failures and unbounded c
     data: { srcip: '192.0.2.1', srcuser: 'user01', count: 90 } }).action, 'record');
   assert.equal(decide({ rule: { level: 12, description: '로그인 실패 90건이 있고 성공은 없습니다.', mitre: ['T1110'] },
     data: { srcip: '192.0.2.1', srcuser: 'user01', count: 89 } }).action, 'record');
-  assert.equal(decide(make('2분 동안 비밀번호 변경 화면에서 현재 비밀번호 실패가 50건입니다.', 50)).action, 'record');
+  assert.equal(decide(make('2분 동안 비밀번호 변경 화면에서 현재 비밀번호 실패가 50건입니다.', 50, 12, { srcuser: 'user01' })).action, 'alert');
 });
 
 test('positive and negated evidence remain separate and independent evidence still applies', () => {
@@ -131,11 +141,11 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.')).action, 'alert');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.', { accounts: ['user01', 'user02'] })).action, 'alert');
   assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'alert');
-  assert.equal(decide(fixture.alerts[10]).action, 'record');
-  assert.equal(decide(fixture.alerts[11]).action, 'record');
-  assert.equal(decide(fixture.alerts[16]).action, 'record');
+  assert.equal(decide(fixture.alerts[10]).action, 'alert');
+  assert.equal(decide(fixture.alerts[11]).action, 'alert');
+  assert.equal(decide(fixture.alerts[16]).action, 'alert');
   assert.equal(decide(make('로그인 실패 4건 뒤에 성공했습니다.', { count: 4, srcuser: 'user01' }, [])).action, 'record');
-  assert.equal(decide(make('로그인 실패 4건 뒤에 성공했습니다.', { count: 4, srcuser: 'user01' })).action, 'record');
+  assert.equal(decide(make('로그인 실패 4건 뒤에 성공했습니다.', { count: 4, srcuser: 'user01' })).action, 'alert');
   assert.equal(decide(make('평소와 다른 주소가 아니고 로그인 실패가 3건입니다.')).action, 'record');
   assert.equal(decide(make('한 주소에서 실패 8건이 있고 간격은 고르지 않습니다.')).action, 'alert');
   assert.equal(decide(make('같은 주소에서 로그인 실패가 3건이고 간격이 불규칙합니다.')).action, 'alert');
@@ -145,7 +155,7 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', {}, [])).action, 'record');
   assert.equal(decide(make('같은 계정 로그인 실패 4건 뒤에 성공했습니다.', { count: 3 })).action, 'record');
   assert.equal(decide(fixture.alerts[21]).action, 'record');
-  assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.')).action, 'record');
+  assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.', { count: 3 })).action, 'alert');
 });
 
 test('ambiguous reasons describe only signals actually present in the alert', async () => {

@@ -19,6 +19,8 @@ const TRAINING_IRREGULAR = '한 주소의 불규칙한 반복 실패 (시간창 
 const TRAINING_REPEATED_UNBOUNDED = 'T1110 반복 로그인 실패 정황 (시간창 미기재)';
 const TRAINING_HIGH_VOLUME_UNBOUNDED = 'T1110 고빈도 로그인 실패 정황 (시간창 미기재)';
 const TRAINING_ITERATIVE_GUESS = '비밀번호를 단계적으로 바꾸는 반복 시도';
+const TRAINING_FAILED_CREDENTIAL_CHECK = '현재 비밀번호 반복 검증 실패 (로그인 아님, 검토 필요)';
+const TRAINING_FAILURES_BEFORE_SUCCESS = 'T1110 반복 로그인 실패 집계 뒤 성공 (검토 필요)';
 
 function result(confidence, reason) {
   return { action: confidence >= 0.85 ? 'block' : confidence >= 0.5 ? 'alert' : 'record', confidence, reason };
@@ -100,14 +102,37 @@ export function decide(alert) {
   const successfulLogin = /(?:성공(?:했|하였|되었습니다|했습|함|했으며)|로그인\s*성공|(?:login|sign[ -]?in)\s+success(?:ful|fully)?)/iu.test(description)
     && !/(?:성공(?:하지|되지)|성공(?:은|이|한\s*적)?\s*(?:없|않|아니)|no\s+(?:successful?\s+)?(?:login\s+)?success)/iu.test(description);
   if (successfulLogin) {
-    // The event reports a successful authentication. Earlier failures alone
-    // do not turn the successful event into an attack alert.
+    // A plain successful login remains record. A T1110 aggregate that explicitly
+    // reports repeated login failures followed by success is an ambiguous event.
+    const failureSequence = /(?:로그인|login)[^.!?\n]{0,20}?실패(?:가|는|이)?\s*(\d{1,6})\s*건[^.!?\n]*(?:그\s*뒤|이후|뒤에)[^.!?\n]*성공/iu.exec(description);
+    const failureCount = failureSequence ? Number(failureSequence[1]) : NaN;
+    const reportedCount = typeof data.count === 'number' ? data.count
+      : typeof data.count === 'string' && /^\d{1,6}$/u.test(data.count) ? Number(data.count) : NaN;
+    const accountValid = typeof data.srcuser === 'string' && data.srcuser.length > 0
+      && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
+    if (hasT1110 && accountValid && failureSequence && failureCount > 1
+        && Number.isSafeInteger(reportedCount) && reportedCount === failureCount) {
+      return result(0.55, TRAINING_FAILURES_BEFORE_SUCCESS);
+    }
     return result(0.1, '해당 패턴 없음');
   }
   // Password-change failures do not establish an authentication failure.
   const passwordChange = /(?:비밀번호|암호|password)[^.!?\n]{0,20}(?:변경|재설정|change|reset)|(?:change|reset)[^.!?\n]{0,20}password/iu.test(description);
   const loginFailure = asserted(/(?:로그인|인증|접속|auth|login|sign[ -]?in)[^.!?\n]{0,50}?(?:실패|fail)|(?:failed|failure)[^.!?\n]{0,50}?(?:login|auth|sign[ -]?in)/iu, description);
-  if (passwordChange && !loginFailure) return result(0.1, '해당 패턴 없음');
+  if (passwordChange && !loginFailure) {
+    const currentCredentialFailure = asserted(/(?:현재\s*비밀번호|current\s+password)[^.!?\n]{0,25}(?:실패|fail)|(?:실패|fail)[^.!?\n]{0,25}(?:현재\s*비밀번호|current\s+password)/iu, description);
+    const describedFailureCount = description.match(/실패(?:가|는|이)?\s*(\d{1,6})\s*건/u);
+    const reportedCount = typeof data.count === 'number' ? data.count
+      : typeof data.count === 'string' && /^\d{1,6}$/u.test(data.count) ? Number(data.count) : NaN;
+    const accountValid = typeof data.srcuser === 'string' && data.srcuser.length > 0
+      && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
+    if (hasT1110 && currentCredentialFailure && accountValid && describedFailureCount
+        && Number(describedFailureCount[1]) > 1
+        && Number(describedFailureCount[1]) === reportedCount) {
+      return result(0.55, TRAINING_FAILED_CREDENTIAL_CHECK);
+    }
+    return result(0.1, '해당 패턴 없음');
+  }
   const accountSignal = accountEvidence(data, description);
   const multiAccount = accountSignal.multiple;
   // The same password must be stated; account count alone is not evidence of reuse.
