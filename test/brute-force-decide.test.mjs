@@ -7,7 +7,7 @@ test('classifies observed burst, ambiguous failures and normal events', async ()
   const fixture = JSON.parse(await readFile(new URL('../xdr/fixtures/brute-force.json', import.meta.url)));
   assert.equal(decide(fixture.alerts[0]).action, 'block');
   assert.equal(decide(fixture.alerts[2]).action, 'block');
-  assert.equal(decide(fixture.alerts[12]).action, 'alert');
+  assert.equal(decide(fixture.alerts[12]).action, 'record');
   assert.equal(decide(fixture.alerts[19]).action, 'record');
   const spray = { rule: { level: 9, description: '같은 주소에서 여러 계정의 로그인 실패가 발생했습니다.', mitre: ['T1110'] },
     data: { srcip: '192.0.2.1', count: '5' } };
@@ -125,7 +125,7 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('같은 주소에서 여러 계정의 로그인 실패가 발생했습니다.', { accounts: ['user01', 'user02'], count: 1 })).action, 'record');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.')).action, 'alert');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.', { accounts: ['user01', 'user02'] })).action, 'alert');
-  assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'alert');
+  assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'record');
   assert.equal(decide(make('한 주소에서 실패 8건이 있고 간격은 고르지 않습니다.')).action, 'alert');
   assert.equal(decide(make('한 주소에서 파일 처리 실패 8건이 있습니다.', {}, [])).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.')).action, 'record');

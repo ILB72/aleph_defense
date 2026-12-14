@@ -76,9 +76,9 @@
     },
     {
       "alertId": "bf-13",
-      "action": "alert",
-      "confidence": 0.55,
-      "reason": "같은 출발 주소의 짧은 시간 내 반복 로그인 실패"
+      "action": "record",
+      "confidence": 0.2,
+      "reason": "해당 패턴 없음"
     },
     {
       "alertId": "bf-14",
@@ -173,7 +173,7 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 5,
-    "record": 13
+    "alert": 4,
+    "record": 14
   }
 }

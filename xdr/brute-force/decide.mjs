@@ -128,7 +128,6 @@ export function decide(alert) {
   const lockoutRetry = asserted(/(?:잠금|잠겼)[^.!?\n]{0,30}(?:실패|시도|다시\s*넣)|(?:실패|시도)[^.!?\n]{0,30}(?:잠금|잠겼)/u, description);
   const accountFailure = hasT1110 && multiAccount && !accountSignal.uncertain
     && asserted(/(?:계정(?:에|에서)\s*(?:로그인\s*)?실패|실패(?:가|는|이)?\s*\d+\s*건씩[^.!?\n]{0,15}(?:계정|account))/iu, description);
-  const unusualSource = asserted(/(?:평소와\s*다른|비정상(?:적인)?|새로운|unusual|unexpected)[^.!?\n]{0,30}(?:주소|IP|location|source)/iu, description);
   const noSuccess = /(?:성공(?:은|이|한\s*적이)?\s*(?:없|하지\s*않|발생하지\s*않)|no\s+(?:login\s+)?success)/iu.test(description);
   const hasSourceIdentity = typeof data.srcuser === 'string' && data.srcuser.length > 0
     && data.srcuser.length <= 128 && /^[\p{L}\p{N}_.@-]+$/u.test(data.srcuser);
@@ -161,7 +160,7 @@ export function decide(alert) {
   // ambiguous classification needs an authentication failure, or T1110 plus an
   // explicit multi-account failure / lockout retry pattern.
   if (accountFailure) return result(0.65, PATTERNS.spray.name);
-  if ((hasT1110 && lockoutRetry) || (loginFailure && unusualSource)) {
+  if (hasT1110 && lockoutRetry) {
     return result(0.55, PATTERNS.repeated.name);
   }
   if (loginFailure && sameAccount && boundedWindow && repeatedFailures) {
