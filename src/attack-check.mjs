@@ -34,7 +34,7 @@ export async function runAttackChecks(config) {
     }
     if (config.step >= 10) {
       for (const path of ['/api/notes/backup', '/api/notes/restore/preview', '/api/notes/restore']) {
-        const observed = 'not_run: 제출용 격리 점검에서 POST 요청을 보내지 않음';
+        const observed = 'not_run';
         const id = path.endsWith('/backup') ? 'anonymous_note_backup'
           : path.endsWith('/preview') ? 'anonymous_note_restore_preview' : 'anonymous_note_restore';
         results.push({ attackId: id,
@@ -50,7 +50,7 @@ export async function runAttackChecks(config) {
       for (const check of checks) {
         let observed;
         if (check.method === 'POST') {
-          observed = 'not_run: 제출용 격리 점검에서 POST 요청을 보내지 않음';
+          observed = 'not_run';
         } else {
           try {
             const response = await fetch(new URL(check.path, app), {
