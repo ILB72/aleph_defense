@@ -105,6 +105,7 @@ export function decide(alert) {
   if (samePassword && accountSignal.uncertain) return result(0.55, PATTERNS.spray.name);
   if (hasT1110 && multiAccount && samePassword) return result(0.9, PATTERNS.spray.name);
   const failed = loginFailure || asserted(/실패/u, description);
+  const authenticationFailure = loginFailure || (hasT1110 && asserted(/실패/u, description));
   if (!failed) return result(0.1, '해당 패턴 없음');
   const rawCount = data.count;
   const count = typeof rawCount === 'number' ? rawCount
@@ -119,6 +120,8 @@ export function decide(alert) {
   const repeatedFailures = (validCount && count > 1)
     || (describedFailures && Number(describedFailures[1]) > 1);
   const sameSource = asserted(/(?:같은|동일한?)\s*(?:출발\s*)?(?:주소|IP)|한\s*주소/iu, description);
+  const unusualSource = asserted(/(?:평소와\s*다른|낯선)\s*(?:출발\s*)?(?:주소|IP)/u, description);
+  const irregularTiming = asserted(/(?:간격(?:은|이)?\s*(?:고르지\s*않습니다?|불규칙합니다)|불규칙한\s*간격)/u, description);
   const regular = asserted(/(?:같은|동일한?|일정한?)\s*간격/u, description);
   const sameAccount = asserted(/(?:같은|동일한?|한)\s*계정/u, description);
   const consecutive = asserted(/(?:연속\s*실패|이어졌|연속|연이어|잇따라)/u, description);
@@ -161,6 +164,15 @@ export function decide(alert) {
   // explicit multi-account failure / lockout retry pattern.
   if (accountFailure) return result(0.65, PATTERNS.spray.name);
   if (hasT1110 && lockoutRetry) {
+    return result(0.55, PATTERNS.repeated.name);
+  }
+  // A repeated login failure from an explicitly unusual source is ambiguous, not clear.
+  if (hasT1110 && loginFailure && unusualSource && repeatedFailures) {
+    return result(0.55, PATTERNS.repeated.name);
+  }
+  // Irregular timing does not prove automation, but repeated T1110 login failures
+  // from one source remain worth review without claiming a bounded time window.
+  if (hasT1110 && authenticationFailure && sameSource && irregularTiming && repeatedFailures) {
     return result(0.55, PATTERNS.repeated.name);
   }
   if (loginFailure && sameAccount && boundedWindow && repeatedFailures) {
