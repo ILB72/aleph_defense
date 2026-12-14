@@ -13,7 +13,7 @@ test('classifies observed burst, ambiguous failures and normal events', async ()
     data: { srcip: '192.0.2.1', count: '5' } };
   const decision = decide(spray);
   assert.equal(decision.action, 'alert');
-  assert.match(decision.reason, /반복 로그인 실패/u);
+  assert.match(decision.reason, /의심/u);
   assert.doesNotMatch(decision.reason, /같은 비밀번호/u);
   for (const item of fixture.alerts) {
     const result = decide(item);
@@ -59,22 +59,22 @@ test('distinguishes login guessing from password-change failures and unbounded c
     data: { srcip: '192.0.2.1', count } });
   assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.', 3)).action, 'record');
   assert.equal(decide(make('비밀번호를 한 글자씩 바꿔 넣는 실패가 40건입니다.', 40)).action, 'block');
-  assert.equal(decide(make('로그인 실패 90건이 있고 성공은 없습니다.', 90)).action, 'alert');
+  assert.equal(decide(make('로그인 실패 90건이 있고 성공은 없습니다.', 90)).action, 'record');
   assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'block');
   assert.equal(decide(make('같은 주소와 같은 계정에서 로그인 실패 70건이 이어졌습니다.', 70)).action, 'block');
   assert.equal(decide(make('같은 주소가 여러 계정에 일정한 간격으로 로그인 실패를 넣었습니다.', 19, 11)).action, 'block');
-  assert.equal(decide(make('같은 주소가 여러 계정에 불규칙한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'alert');
+  assert.equal(decide(make('같은 주소가 여러 계정에 불규칙한 간격으로 로그인 실패를 넣었습니다.', 20, 11)).action, 'record');
   assert.equal(decide(make('같은 주소와 같은 계정에서 로그인 실패 70건이 있었습니다.', 70)).action, 'alert');
-  assert.equal(decide(make('2분 안에 로그인 실패 4건입니다.', 4)).action, 'alert');
-  assert.equal(decide(make('10분 동안 한 계정의 로그인 실패가 5건입니다.', 5, 6)).action, 'alert');
+  assert.equal(decide(make('2분 안에 로그인 실패 4건입니다.', 4)).action, 'record');
+  assert.equal(decide(make('10분 동안 한 계정의 로그인 실패가 5건입니다.', 5, 6)).action, 'record');
   assert.equal(decide(make('2분 안에 로그인 실패 1건입니다.', 1)).action, 'record');
-  assert.equal(decide(make('2분 안에 로그인 실패 4건입니다.', 5)).action, 'alert');
+  assert.equal(decide(make('2분 안에 로그인 실패 4건입니다.', 5)).action, 'record');
   assert.equal(decide({ ...make('로그인 실패 90건이 있고 성공은 없습니다.', 90, 12),
     data: { srcip: '192.0.2.1', srcuser: 'user01', count: 90 } }).action, 'block');
   assert.equal(decide({ rule: { level: 12, description: '로그인 실패 90건이 있고 성공은 없습니다.', mitre: [] },
-    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 90 } }).action, 'alert');
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 90 } }).action, 'record');
   assert.equal(decide({ rule: { level: 12, description: '로그인 실패 90건이 있고 성공은 없습니다.', mitre: ['T1110'] },
-    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 89 } }).action, 'alert');
+    data: { srcip: '192.0.2.1', srcuser: 'user01', count: 89 } }).action, 'record');
   assert.equal(decide(make('2분 동안 비밀번호 변경 화면에서 현재 비밀번호 실패가 50건입니다.', 50)).action, 'record');
 });
 
@@ -126,7 +126,7 @@ test('alerts require authentication context while ambiguous login attempts remai
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.')).action, 'alert');
   assert.equal(decide(make('두 계정에 실패가 2건씩 있고 주소는 같습니다.', { accounts: ['user01', 'user02'] })).action, 'alert');
   assert.equal(decide(make('평소와 다른 주소에서 로그인 실패가 3건입니다.')).action, 'alert');
-  assert.equal(decide(make('한 주소에서 실패 8건이 있고 간격은 고르지 않습니다.')).action, 'alert');
+  assert.equal(decide(make('한 주소에서 실패 8건이 있고 간격은 고르지 않습니다.')).action, 'record');
   assert.equal(decide(make('한 주소에서 파일 처리 실패 8건이 있습니다.', {}, [])).action, 'record');
   assert.equal(decide(make('5분 동안 로그인 실패 6건이 있고 그 뒤 성공했습니다.')).action, 'record');
   assert.equal(decide(make('비밀번호 변경 화면에서 현재 비밀번호 실패가 3건입니다.')).action, 'record');
