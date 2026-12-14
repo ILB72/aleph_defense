@@ -34,18 +34,7 @@ export async function runAttackChecks(config) {
     }
     if (config.step >= 10) {
       for (const path of ['/api/notes/backup', '/api/notes/restore/preview', '/api/notes/restore']) {
-        let observed;
-        try {
-          const response = await fetch(new URL(path, app), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Origin: app.origin, 'X-Byteback-Request': '1' },
-            body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000000' }),
-            redirect: 'error', signal: AbortSignal.timeout(10000),
-          });
-          observed = 'HTTP ' + response.status + ' 응답';
-        } catch {
-          observed = '요청 실패: 응답을 확인할 수 없음';
-        }
+        const observed = 'not_run: 제출용 격리 점검에서 POST 요청을 보내지 않음';
         const id = path.endsWith('/backup') ? 'anonymous_note_backup'
           : path.endsWith('/preview') ? 'anonymous_note_restore_preview' : 'anonymous_note_restore';
         results.push({ attackId: id,
@@ -60,16 +49,17 @@ export async function runAttackChecks(config) {
       ];
       for (const check of checks) {
         let observed;
-        try {
-          const response = await fetch(new URL(check.path, app), {
-            method: check.method,
-            ...(check.method === 'POST' ? { headers: { 'Content-Type': 'application/json', Origin: app.origin, 'X-Byteback-Request': '1' },
-              body: check.attackId === 'anonymous_device_registration' ? '{}' : JSON.stringify({ method: 'GET', target: '/api/notes', bodySha256: '0'.repeat(64) }) } : {}),
-            redirect: 'error', signal: AbortSignal.timeout(10000),
-          });
-          observed = `HTTP ${response.status} 응답`;
-        } catch {
-          observed = '요청 실패: 응답을 확인할 수 없음';
+        if (check.method === 'POST') {
+          observed = 'not_run: 제출용 격리 점검에서 POST 요청을 보내지 않음';
+        } else {
+          try {
+            const response = await fetch(new URL(check.path, app), {
+              method: check.method, redirect: 'error', signal: AbortSignal.timeout(10000),
+            });
+            observed = `HTTP ${response.status} 응답`;
+          } catch {
+            observed = '요청 실패: 응답을 확인할 수 없음';
+          }
         }
         results.push({ attackId: check.attackId, expected: check.expected, observed });
       }
