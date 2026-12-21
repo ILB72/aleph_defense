@@ -418,6 +418,64 @@ function aiRenderExplanation({ event, explanation } = {}) {
   return root;
 }
 
+// ---- 19단계: AI 조치 제안과 서버 처리 결과 구분 (renderAction 전용) ----
+// 표시만 한다. 버튼·요청·확인 번호를 만들지 않고, 제공 화면의 버튼을 쓰게 안내한다.
+const ACTION_HEADINGS = {
+  idle: '아직 미실행(idle)',
+  loading: '연동 시스템에 확인 중(loading) · 결과가 아직 확인되지 않았습니다',
+  prepared: '준비됨·미실행(prepared)',
+  executing: '서버에 전달 중(executing) · 결과가 아직 확인되지 않았습니다',
+  pending: '서버 접수·처리 중(pending) · 서버가 받은 것(ACK)은 효과 확인이 아닙니다. 결과가 아직 확인되지 않았습니다',
+  denied: '거절(denied)',
+  failed: '실패(failed)',
+  unknown: '결과 불명(unknown)',
+  expired: '확인 기한 지남(expired) · 다시 준비하세요',
+  error: '요청 처리 안 됨(error)',
+};
+
+function acRenderAction({ status, event, actionId, target, receipt, observation, message, confirmationExpiresAt, error } = {}) {
+  const root = document.createElement('div');
+  root.className = 'student-action';
+  const confirmed = status === 'succeeded' && observation && observation.effectApplied === true;
+  let heading;
+  if (confirmed) heading = '효과 확인(succeeded)';
+  else if (status === 'succeeded') heading = '결과 불명(unknown) · 서버가 효과를 확인하지 않았습니다';
+  else heading = Object.hasOwn(ACTION_HEADINGS, status) ? ACTION_HEADINGS[status] : '조치 상태 확인 불가';
+  root.appendChild(idText('p', heading));
+
+  if (status === 'idle' || status == null) {
+    root.appendChild(idText('p', '아직 아무 조치도 실행하지 않았습니다. 기록에 연동 시스템이 지원하는 조치가 없으면 조치 준비 버튼이 나오지 않는 것이 정상입니다.'));
+  }
+  if (status === 'prepared') root.appendChild(idText('p', '사람이 대상과 조치를 확인하기 전에는 실행되지 않습니다. 확인은 제공 화면의 버튼으로 하세요.'));
+  if (status === 'unknown' || (status === 'succeeded' && !confirmed)) {
+    root.appendChild(idText('p', '효과가 없다고도, 성공했다고도 판단하지 마세요. 제공 화면의 「연동 시스템 결과만 재조회」 버튼으로 결과만 다시 확인하세요.'));
+  }
+  if ((status === 'denied' || status === 'failed') && typeof message === 'string' && message) root.appendChild(idText('p', `사유: ${stSafe(message, 200)}`));
+  if (status === 'error') root.appendChild(idText('p', `${stSafe(error && error.code, 80)}: ${stSafe(error && error.message, 200)}`));
+
+  const eventId = event && event.id != null ? String(event.id) : null;
+  if (eventId) {
+    root.setAttribute('data-student-action-event', eventId);
+    root.appendChild(idText('p', `사건 ID: ${eventId}`));
+    const ids = Array.isArray(event.evidence) ? event.evidence.map((e) => e && e.id).filter((id) => typeof id === 'string' && id) : [];
+    if (ids.length) root.appendChild(idText('p', `근거 ID: ${ids.map((id) => stSafe(id, 80)).join(', ')}`));
+  }
+  if (actionId) root.appendChild(idText('p', `조치: ${stSafe(actionId, 80)}`));
+  if (target && target.id != null) root.appendChild(idText('p', `실제 대상: ${stSafe(target.id)} · 세대(generation) ${stSafe(target.generation)}`));
+  if (receipt && receipt.requestId) {
+    root.setAttribute('data-student-action-request', String(receipt.requestId));
+    root.appendChild(idText('p', `요청 ID: ${stSafe(receipt.requestId)}`));
+  }
+  if (receipt && receipt.receiptId) root.appendChild(idText('p', `영수증 ID: ${stSafe(receipt.receiptId)}`));
+  if (receipt && receipt.version != null) root.appendChild(idText('p', `버전: ${stSafe(receipt.version)}`));
+  if (status === 'prepared' && confirmationExpiresAt) root.appendChild(idText('p', `확인 기한: ${stSafe(confirmationExpiresAt)}`));
+  if (confirmed) {
+    root.appendChild(idText('p', `관측 시각: ${stSafe(observation.observedAt)}`));
+    root.appendChild(idText('p', 'effectApplied: true'));
+  }
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity({ me, devices, sessions } = {}) {
@@ -464,6 +522,6 @@ export function createStudentView() {
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection(input) { return aiRenderConnection(input); },
     renderExplanation(input) { return aiRenderExplanation(input); },
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction(input) { return acRenderAction(input); },
   };
 }
