@@ -476,6 +476,79 @@ function acRenderAction({ status, event, actionId, target, receipt, observation,
   return root;
 }
 
+// ---- 20단계: 설치 패키지와 공개 취약점 정보 대조 (renderVulnerabilities 전용) ----
+// 표시만 한다. 외부 조회는 하지 않고, 제공 서버가 보낸 결과만 그대로 보여 준다.
+const VULN_SCAN_LABELS = {
+  complete: '모두 조회(complete)',
+  partial: '일부 조회 실패(partial)',
+  not_checked: '아직 조회 안 함(not_checked)',
+  not_configured: '조회 준비 미완료(not_configured)',
+  unverifiable: 'lock 파일 확인 불가(unverifiable)',
+};
+const VULN_PACKAGE_LABELS = {
+  known_vulnerabilities: '알려진 항목 있음(known_vulnerabilities)',
+  none_found: '알려진 항목 없음(none_found)',
+  unverifiable: '조회 확인 불가(unverifiable)',
+};
+
+function vuEntry(item) {
+  if (typeof item === 'string') return stSafe(item, 80);
+  if (!item || typeof item !== 'object') return '확인 불가';
+  return `${stSafe(item.id, 80)} (수정 시각 ${stSafe(item.modified)})`;
+}
+
+function vuPackageRow(pkg) {
+  const row = document.createElement('li');
+  const name = typeof pkg.name === 'string' ? pkg.name : '';
+  const version = typeof pkg.version === 'string' ? pkg.version : '';
+  row.setAttribute('data-student-package-name', name);
+  row.setAttribute('data-student-package-version', version);
+  const status = typeof pkg.status === 'string' ? pkg.status : 'unverifiable';
+  const label = Object.hasOwn(VULN_PACKAGE_LABELS, status) ? VULN_PACKAGE_LABELS[status] : '조회 확인 불가(unverifiable)';
+  row.appendChild(idText('p', `${stSafe(name)}@${stSafe(version)} · ${label} · 출처 ${stSafe(pkg.source)} · 조회 시각 ${stSafe(pkg.checkedAt)}`));
+  const vulns = Array.isArray(pkg.vulnerabilities) ? pkg.vulnerabilities : [];
+  if (vulns.length > 0) {
+    if (status === 'unverifiable') row.appendChild(idText('p', '일부 확인·전체 조회 확인 불가: 받은 취약점 ID는 아래에 그대로 둡니다.'));
+    row.appendChild(idList(vulns, (v) => vuEntry(v), ''));
+  } else if (status === 'unverifiable' || !Object.hasOwn(VULN_PACKAGE_LABELS, status)) {
+    row.appendChild(idText('p', '조회를 확인하지 못했습니다. 취약점이 없다는 뜻이 아닙니다.'));
+  }
+  return row;
+}
+
+function vuRenderVulnerabilities({ status, mode, data, error } = {}) {
+  const root = document.createElement('div');
+  root.className = 'student-vulnerabilities';
+  const note = idModeNote({ mode });
+  if (note) root.appendChild(note);
+  if (status === 'loading') {
+    root.appendChild(idText('p', '조회 중'));
+  } else if (status === 'error') {
+    const message = error && typeof error.message === 'string' && error.message ? error.message : '서버 응답을 확인하지 못했습니다';
+    root.appendChild(idText('p', `조회 실패: ${stSafe(error && error.code, 80)}: ${stSafe(message, 200)}`));
+    root.appendChild(idText('p', '조회 실패는 취약점이 없다는 뜻이 아닙니다. 이전 결과는 현재 결과가 아니며, 다시 조회는 사용자가 직접 시작합니다.'));
+  } else if (status === 'ok' && data && typeof data === 'object') {
+    const scan = typeof data.status === 'string' ? data.status : 'unverifiable';
+    root.appendChild(idText('p', Object.hasOwn(VULN_SCAN_LABELS, scan) ? VULN_SCAN_LABELS[scan] : 'lock 파일 확인 불가(unverifiable)'));
+    root.appendChild(idText('p', `lockfileVersion: ${stSafe(data.lockfileVersion)}`));
+    root.appendChild(idText('p', `lockfileHash: ${stSafe(data.lockfileHash, 200)}`));
+    root.appendChild(idText('p', `조회 시각: ${stSafe(data.checkedAt)}`));
+    const packages = Array.isArray(data.packages) ? data.packages.filter((p) => p && typeof p === 'object') : [];
+    if (scan === 'partial') root.appendChild(idText('p', '일부 패키지 조회에 실패했습니다. 조회되지 않은 패키지는 취약점이 없다는 뜻이 아닙니다. 이미 받은 취약점 ID는 그대로 둡니다.'));
+    if (packages.length === 0) {
+      root.appendChild(idText('p', scan === 'complete' ? '조회한 패키지가 없습니다.' : '조회된 패키지가 없습니다. 조회하지 않았거나 확인하지 못했으므로 취약점이 없다는 뜻이 아닙니다.'));
+    } else {
+      const list = document.createElement('ul');
+      for (const pkg of packages) list.appendChild(vuPackageRow(pkg));
+      root.appendChild(list);
+    }
+  } else {
+    // idle 또는 알 수 없는 상태: 이전 표를 남기지 않는다.
+    root.appendChild(idText('p', '조회 전'));
+  }
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity({ me, devices, sessions } = {}) {
@@ -519,7 +592,7 @@ export function createStudentView() {
     },
     renderEvents(input) { return evRenderEvents(input); },
     renderStatus(input) { return stRenderStatus(input); },
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities(input) { return vuRenderVulnerabilities(input); },
     renderAiConnection(input) { return aiRenderConnection(input); },
     renderExplanation(input) { return aiRenderExplanation(input); },
     renderAction(input) { return acRenderAction(input); },
