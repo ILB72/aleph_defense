@@ -123,6 +123,18 @@ function evDetail(record) {
   list.appendChild(idText('li', `세션(session): ${session} — ${idLabel(SESSION_LABELS, session)}`));
   list.appendChild(idText('li', `기기(device): ${device} — ${idLabel(DEVICE_LABELS, device)}`));
   box.appendChild(list);
+  // 16단계: 이 앱에 연결되지 않은 조치는 요청을 보내지 않는 비활성 안내 버튼으로만 알린다.
+  const actions = Array.isArray(record.supportedActions) ? record.supportedActions.filter((a) => typeof a === 'string' && a) : [];
+  if (actions.length > 0) {
+    box.appendChild(idText('h5', '조치'));
+    for (const action of actions) {
+      const button = idText('button', `${action} 미지원`);
+      button.type = 'button';
+      button.disabled = true;
+      box.appendChild(button);
+    }
+    box.appendChild(idText('p', '조치 실행 연결은 준비 중입니다. 아직 지원하지 않는 조치이며 어떤 요청도 보내지 않았습니다.'));
+  }
   return box;
 }
 
@@ -199,6 +211,96 @@ function evRenderEvents({ status, mode, data, error } = {}) {
   return root;
 }
 
+// ---- 16단계: 알림·기기·세션·오류·빈 화면 (renderStatus 전용) ----
+const RETRY_GUIDE = '다시 시도는 위쪽 다시 불러오기 버튼을 직접 누르세요. 자동으로 다시 요청하지 않습니다.';
+
+function stSafe(value, max = 120) {
+  if (typeof value !== 'string' && typeof value !== 'number') return '확인 불가';
+  const text = String(value).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  return text ? text.slice(0, max) : '확인 불가';
+}
+
+function stFailure(what, resource) {
+  const box = document.createElement('div');
+  const error = resource.error || {};
+  const timedOut = typeof error.code === 'string' && error.code.toUpperCase().includes('TIMEOUT');
+  const message = typeof error.message === 'string' && error.message ? error.message : '서버 응답을 확인하지 못했습니다';
+  box.appendChild(idText('p', `${what}을(를) 불러오지 못했습니다${timedOut ? '(시간 초과)' : ''}: ${message}`));
+  box.appendChild(idText('p', RETRY_GUIDE));
+  return box;
+}
+
+// loading·error·빈 목록·ok를 서로 다른 문장으로 나눈다.
+function stSection(title, what, resource, emptyText, renderItems) {
+  const section = document.createElement('section');
+  section.appendChild(idText('h4', title));
+  const note = idModeNote(resource);
+  if (note) section.appendChild(note);
+  if (!resource || resource.status === 'loading') section.appendChild(idText('p', '불러오는 중'));
+  else if (resource.status === 'error') section.appendChild(stFailure(what, resource));
+  else if (resource.status === 'ok' && Array.isArray(resource.data)) {
+    section.appendChild(resource.data.length === 0 ? idText('p', emptyText) : renderItems(resource.data));
+  } else section.appendChild(idText('p', `${what} 확인 불가`));
+  return section;
+}
+
+function stDiagnosticLines(diagnostics) {
+  const d = diagnostics && diagnostics.status === 'ok' && diagnostics.data && typeof diagnostics.data === 'object' ? diagnostics.data : null;
+  const engine = d && d.engine && typeof d.engine === 'object' ? d.engine : {};
+  return [
+    ['requestId', d ? stSafe(d.requestId) : '확인 불가'],
+    ['component', d ? stSafe(d.component) : '확인 불가'],
+    ['version', d ? stSafe(d.version) : '확인 불가'],
+    ['checkedAt', d ? stSafe(d.checkedAt) : '확인 불가'],
+    ['engine.mode', d ? stSafe(engine.mode) : '확인 불가'],
+    ['engine.code', d ? stSafe(engine.code) : '확인 불가'],
+  ];
+}
+
+function stRenderStatus({ devices, sessions, notifications, diagnostics, mode } = {}) {
+  const root = document.createElement('div');
+  root.className = 'student-status';
+  const note = idModeNote({ mode });
+  if (note) root.appendChild(note);
+
+  root.appendChild(stSection('기기', '기기 목록', devices, '등록된 기기가 없습니다', (items) =>
+    idList(items, (d) => `${stSafe(d.label ?? d.id)} · 상태 ${stSafe(d.status)} — ${idLabel(DEVICE_LABELS, d.status)}`, '등록된 기기가 없습니다')));
+  const sessionsBox = stSection('세션', '세션', sessions, '현재 연결이 없습니다', (items) =>
+    idList(items, (s) => `${stSafe(s.id)} · 상태 ${stSafe(s.status)} — ${idLabel(SESSION_LABELS, s.status)}`, '현재 연결이 없습니다'));
+  sessionsBox.appendChild(idText('p', '세션은 현재 검증된 연결 한 개만 표시합니다.'));
+  root.appendChild(sessionsBox);
+
+  const alerts = document.createElement('section');
+  alerts.appendChild(idText('h4', '알림'));
+  if (!Array.isArray(notifications)) alerts.appendChild(idText('p', '알림 확인 불가'));
+  else if (notifications.length === 0) alerts.appendChild(idText('p', '주의할 알림이 없습니다'));
+  else alerts.appendChild(idList(notifications, (n) => `[자료 ${stSafe(n.resource)}] ${stSafe(n.code)}: ${stSafe(n.message, 200)}`, '주의할 알림이 없습니다'));
+  root.appendChild(alerts);
+
+  const diag = document.createElement('section');
+  diag.appendChild(idText('h4', '도움정보'));
+  if (!diagnostics || diagnostics.status === 'loading') diag.appendChild(idText('p', '불러오는 중'));
+  else if (diagnostics.status === 'error') diag.appendChild(stFailure('도움정보', diagnostics));
+  else if (diagnostics.status === 'ok') diag.appendChild(idList(stDiagnosticLines(diagnostics), ([k, v]) => `${k}: ${v}`, '도움정보 확인 불가'));
+  else diag.appendChild(idText('p', '도움정보는 아직 불러오지 않았습니다. 제공 화면에서 도움정보를 확인하세요.'));
+  const result = idText('p', '');
+  const copy = idText('button', '도움정보 복사');
+  copy.type = 'button';
+  copy.addEventListener('click', async () => {
+    const text = stDiagnosticLines(diagnostics).map(([k, v]) => `${k}: ${v}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      result.textContent = '복사했습니다. 이 정보는 도움 요청에 쓰이며 비밀번호·토큰·키는 포함하지 않습니다.';
+    } catch {
+      result.textContent = '복사하지 못했습니다. 위 값을 직접 선택해 복사하세요.';
+    }
+  });
+  diag.appendChild(copy);
+  diag.appendChild(result);
+  root.appendChild(diag);
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity({ me, devices, sessions } = {}) {
@@ -241,7 +343,7 @@ export function createStudentView() {
       return root;
     },
     renderEvents(input) { return evRenderEvents(input); },
-    renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
+    renderStatus(input) { return stRenderStatus(input); },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
     renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
