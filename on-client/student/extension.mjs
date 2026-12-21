@@ -301,6 +301,77 @@ function stRenderStatus({ devices, sessions, notifications, diagnostics, mode } 
   return root;
 }
 
+// ---- 17단계: AI 연결 상태와 사건 설명 기초 (renderAiConnection·renderExplanation 전용) ----
+// 원인 구분: 코드 일부로 찾는다. 위에서부터 처음 맞는 항목을 쓴다.
+const AI_CAUSES = [
+  [/CANCEL/, '취소', '요청을 취소했습니다. 이전 결과는 현재 결과가 아닙니다.'],
+  [/MODEL_LIST_EMPTY|MODEL_NOT_CONFIGURED|NO_MODEL/, '쓸 수 있는 모델 없음', '담당자에게 모델 허용 설정 확인을 요청하세요.'],
+  [/PROVISIONING|UNVERIFIED|NOT_READY/, '권한 준비 중·확인 불가', '학생 잘못이 아닙니다. 담당자에게 계정 연결과 앱 권한 확인을 요청하세요.'],
+  [/AUTH_REQUIRED|AUTHORIZATION_CHANGED|UNAUTHORIZED/, '인증 실패', '계정 연결을 다시 확인하고, 계속되면 담당자에게 확인을 요청하세요.'],
+  [/ACCESS_BLOCKED|FORBIDDEN/, '접근 제한', '계정 연결을 다시 확인하고 담당자에게 이용 권한을 확인하세요.'],
+  [/BUDGET|LIMIT_REACHED|QUOTA/, '반 사용량·이용 한도', '담당자에게 확인을 요청하세요.'],
+  [/SESSION_CLOSED/, '이용 시간 아님', '현재 AI 이용 시간이 아닙니다. 이용 시간을 확인하세요.'],
+  [/RATE_LIMIT|TIMEOUT|NETWORK/, '요청 제한·시간 초과·네트워크', '잠시 뒤 직접 다시 점검하세요.'],
+];
+
+function aiCause(code) {
+  const upper = typeof code === 'string' ? code.toUpperCase() : '';
+  const hit = AI_CAUSES.find(([pattern]) => pattern.test(upper));
+  return hit ? { label: hit[1], guide: hit[2] } : { label: '확인 불가', guide: '원인을 확인하지 못했습니다. 담당자에게 확인을 요청하세요.' };
+}
+
+const AI_MANUAL = '다시 점검은 사용자가 직접 버튼을 눌러 시작합니다. 자동으로 다시 점검하지 않습니다.';
+
+function aiRenderConnection({ status, mode, data, error, checkedAt } = {}) {
+  const root = document.createElement('div');
+  root.className = 'student-ai-connection';
+  const note = idModeNote({ mode });
+  if (note) root.appendChild(note);
+  if (status === 'loading') {
+    root.appendChild(idText('p', 'AI 연결 점검 중'));
+  } else if (status === 'error') {
+    const code = error && typeof error.code === 'string' && error.code ? stSafe(error.code, 80) : '확인 불가';
+    const message = error && typeof error.message === 'string' && error.message ? stSafe(error.message, 200) : '확인 불가';
+    const cause = aiCause(error && error.code);
+    root.appendChild(idText('p', `AI 연결 점검 실패 · 오류 코드 ${code}: ${message}`));
+    root.appendChild(idText('p', `원인 구분: ${cause.label}`));
+    root.appendChild(idText('p', cause.guide));
+    root.appendChild(idText('p', AI_MANUAL));
+  } else if (status === 'ok' && data && typeof data === 'object') {
+    const auth = data.audienceAuthorization;
+    root.appendChild(idText('p', auth === 'verified' ? '앱 권한 확인 후 점검(verified)' : auth === 'test' ? '시험 연결 점검(test)' : '권한 확인 방식 확인 불가'));
+    root.appendChild(idText('p', `사용 가능한 모델 수: ${Number.isInteger(data.modelCount) ? data.modelCount : '확인 불가'}`));
+    root.appendChild(idText('p', `점검 시각: ${stSafe(checkedAt)}`));
+    root.appendChild(idText('p', '연결만 점검했습니다. 사건 설명은 아직 실행하지 않았습니다. 모델 목록 응답은 사건 설명이 아닙니다.'));
+    root.appendChild(idText('p', AI_MANUAL));
+  } else {
+    // idle 또는 알 수 없는 상태: 이전 점검 결과를 남기지 않는다.
+    root.appendChild(idText('p', 'AI 연결 점검 전'));
+    root.appendChild(idText('p', AI_MANUAL));
+  }
+  return root;
+}
+
+function aiRenderExplanation({ event, explanation } = {}) {
+  const root = document.createElement('div');
+  root.className = 'student-explanation';
+  const eventId = event && event.id != null ? String(event.id) : null;
+  if (!explanation || explanation.status === 'idle' || explanation.status == null) {
+    root.appendChild(idText('p', '사건 설명을 아직 요청하지 않았습니다.'));
+  } else if (explanation.status === 'loading') {
+    root.appendChild(idText('p', '사건 설명 확인 중'));
+  } else if (explanation.status === 'ok' && explanation.data && typeof explanation.data.summary === 'string' && eventId) {
+    root.setAttribute('data-student-explanation-event', eventId);
+    root.appendChild(idText('p', `사건 ID: ${eventId}`));
+    root.appendChild(idText('p', `설명 요약: ${explanation.data.summary}`));
+  } else {
+    const error = explanation.error || {};
+    root.appendChild(idText('p', `사건 설명 실패 · 오류 코드 ${stSafe(error.code, 80)}: ${stSafe(error.message, 200)}`));
+    root.appendChild(idText('p', '기존 접속·기록은 그대로입니다. 사건 설명은 만들어지지 않았습니다.'));
+  }
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity({ me, devices, sessions } = {}) {
@@ -345,8 +416,8 @@ export function createStudentView() {
     renderEvents(input) { return evRenderEvents(input); },
     renderStatus(input) { return stRenderStatus(input); },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
-    renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
-    renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
+    renderAiConnection(input) { return aiRenderConnection(input); },
+    renderExplanation(input) { return aiRenderExplanation(input); },
     renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
   };
 }
