@@ -352,22 +352,68 @@ function aiRenderConnection({ status, mode, data, error, checkedAt } = {}) {
   return root;
 }
 
+// 근거 ID가 기록의 근거에 모두 있는지 확인한다. 없으면 그 설명은 쓰지 않는다.
+function aiExplanationUsable(event, data) {
+  if (!data || typeof data !== 'object' || typeof data.summary !== 'string' || !data.summary) return false;
+  if (data.executed === true) return false;
+  const known = new Set((Array.isArray(event.evidence) ? event.evidence : []).map((e) => e && e.id));
+  const ids = Array.isArray(data.evidenceIds) ? data.evidenceIds : null;
+  if (!ids || ids.some((id) => !known.has(id))) return false;
+  const proposals = Array.isArray(data.proposals) ? data.proposals : [];
+  return proposals.every((p) => p && Array.isArray(p.evidenceIds) && p.evidenceIds.every((id) => known.has(id)));
+}
+
 function aiRenderExplanation({ event, explanation } = {}) {
   const root = document.createElement('div');
   root.className = 'student-explanation';
-  const eventId = event && event.id != null ? String(event.id) : null;
-  if (!explanation || explanation.status === 'idle' || explanation.status == null) {
-    root.appendChild(idText('p', '사건 설명을 아직 요청하지 않았습니다.'));
-  } else if (explanation.status === 'loading') {
-    root.appendChild(idText('p', '사건 설명 확인 중'));
-  } else if (explanation.status === 'ok' && explanation.data && typeof explanation.data.summary === 'string' && eventId) {
+  if (!event || event.id == null) {
+    root.appendChild(idText('p', '보안 기록에서 기록을 먼저 고르세요'));
+    return root;
+  }
+  const eventId = String(event.id);
+  const status = explanation && explanation.status;
+  if (status === 'loading') {
+    root.appendChild(idText('p', `사건 ${eventId}: 설명 요청 중`));
+  } else if (status === 'error') {
+    const error = explanation.error || {};
+    root.appendChild(idText('p', `AI 설명 실패: ${stSafe(error.code, 80)}: ${stSafe(error.message, 200)}`));
+    root.appendChild(idText('p', '기록은 그대로입니다. AI 연결이나 응답 문제는 과제 실패가 아닙니다. 이미 실행했다고 답한 설명은 쓸 수 없습니다.'));
+  } else if (status === 'ok') {
+    const data = explanation.data;
+    if (!aiExplanationUsable(event, data)) {
+      root.appendChild(idText('p', `사건 ${eventId}: 이 AI 설명은 쓸 수 없습니다. 근거가 맞지 않거나 이미 실행했다고 답했습니다(ON_AI_INVALID_OUTPUT).`));
+      root.appendChild(idText('p', '설명 내용을 표시하지 않습니다. 기록은 그대로입니다.'));
+      return root;
+    }
     root.setAttribute('data-student-explanation-event', eventId);
     root.appendChild(idText('p', `사건 ID: ${eventId}`));
-    root.appendChild(idText('p', `설명 요약: ${explanation.data.summary}`));
+    root.appendChild(idText('h4', 'AI 설명(참고용)'));
+    root.appendChild(idText('p', data.summary));
+    root.appendChild(idText('h5', '인용한 근거'));
+    const evidence = event.evidence || [];
+    root.appendChild(idList(data.evidenceIds, (id) => `${id} — ${(evidence.find((e) => e && e.id === id) || {}).text ?? ''}`, '인용한 근거가 없습니다'));
+    root.appendChild(idText('h5', '적용된 규칙'));
+    root.appendChild(idList(event.rules, (r) => `${r.id ?? '번호 없음'} — ${r.text ?? ''}`, '규칙이 없습니다'));
+    root.appendChild(idText('h5', '확인 불가 상태'));
+    const state = event.state || {};
+    const names = [['access', '접속'], ['session', '세션'], ['device', '기기']];
+    const unknowns = names.filter(([k]) => state[k] === 'unknown' || typeof state[k] !== 'string' || !state[k]);
+    root.appendChild(unknowns.length
+      ? idList(unknowns, ([k, n]) => `${n}: 확인 불가(${typeof state[k] === 'string' && state[k] ? state[k] : '값 없음'}) — 정상이나 안전으로 보지 않습니다`, '')
+      : idText('p', '없음'));
+    root.appendChild(idText('h5', 'AI 조치 제안'));
+    const proposals = Array.isArray(data.proposals) ? data.proposals : [];
+    if (proposals.length === 0) {
+      const supported = Array.isArray(event.supportedActions) ? event.supportedActions : [];
+      root.appendChild(idText('p', supported.length === 0
+        ? '연동 시스템이 지원하는 조치가 없어 제안이 없습니다(정상)'
+        : 'AI가 제안한 조치가 없습니다'));
+    } else {
+      root.appendChild(idList(proposals, (p) => `${stSafe(p.action)} — ${stSafe(p.reason, 200)}`, ''));
+      root.appendChild(idText('p', '사람 확인이 필요하며 실행되지 않았습니다'));
+    }
   } else {
-    const error = explanation.error || {};
-    root.appendChild(idText('p', `사건 설명 실패 · 오류 코드 ${stSafe(error.code, 80)}: ${stSafe(error.message, 200)}`));
-    root.appendChild(idText('p', '기존 접속·기록은 그대로입니다. 사건 설명은 만들어지지 않았습니다.'));
+    root.appendChild(idText('p', `사건 ${eventId}: 사건 설명을 아직 요청하지 않았습니다.`));
   }
   return root;
 }
